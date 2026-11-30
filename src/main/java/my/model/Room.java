@@ -2,8 +2,16 @@ package my.model;
 
 // 객실 정보 (room 테이블 한 줄 + 목록 화면용 통계값)
 public class Room {
-	// 조식 미포함 객실에서 조식을 추가할 때 1인 1박 가격 (가격을 바꾸려면 여기만 고치면 됨)
+	// 조식 옵션 : 결제 화면에서 [조식 포함]을 고르면 1인 1박 이 가격이 더해진다 (가격을 바꾸려면 여기만 고치면 됨)
 	public static final int BREAKFAST_PRICE = 20000;
+
+	// 전망 옵션 : 전망별 1박 추가 요금 (시티뷰 기본). 결제 화면에서 전망을 고르면 객실 요금에 더해진다
+	public static final String[] VIEW_TYPES = { "시티뷰", "파크뷰", "오션뷰" };   // 화면에 보여주는 순서 (싼 것부터)
+	public static int viewPrice(String viewType) {
+		if ("오션뷰".equals(viewType)) return 50000;
+		if ("파크뷰".equals(viewType)) return 20000;
+		return 0;
+	}
 
 	private int roomId;
 	private String roomType;
@@ -15,8 +23,6 @@ public class Room {
 	private int baseGuests;     // 기준 인원 (이 인원까지는 기본 요금)
 	private int extraPrice;     // 기준 인원을 넘는 1명당 1박 추가 요금
 	private int bedCount;
-	private int breakfast;
-	private int pet;
 	private String viewType;    // 전망 (오션뷰 / 시티뷰 / 파크뷰)
 	private String amenities;
 	private String description;
@@ -26,9 +32,6 @@ public class Room {
 	private double avgRating;
 	private int reviewCount;
 	private int resCount;
-	// 검색한 기간에 이미 예약된 기간들 (예 : "11-20 ~ 11-22") : 비어 있으면 예약 가능
-	// 테이블 컬럼이 아니라 roomList.jsp 에서 addBooked() 로 채우는 화면용 값
-	private String bookedText = "";
 
 	public int getRoomId() {
 		return roomId;
@@ -94,18 +97,6 @@ public class Room {
 	public void setBedCount(int bedCount) {
 		this.bedCount = bedCount;
 	}
-	public int getBreakfast() {
-		return breakfast;
-	}
-	public void setBreakfast(int breakfast) {
-		this.breakfast = breakfast;
-	}
-	public int getPet() {
-		return pet;
-	}
-	public void setPet(int pet) {
-		this.pet = pet;
-	}
 	public String getViewType() {
 		return viewType;
 	}
@@ -155,19 +146,13 @@ public class Room {
 		this.resCount = resCount;
 	}
 
-	// 검색 기간과 겹치는 예약 기간 하나 추가 ('yyyy-MM-dd' 에서 앞의 연도는 빼고 'MM-dd' 만)
-	public void addBooked(String checkIn, String checkOut) {
-		if (!bookedText.equals("")) {
-			bookedText += ", ";
+	// 주소에 붙일 객실 유형 이름 (한글·띄어쓰기를 %EB%94... 로 바꿈) : JSP 에서 roomDetail.jsp?roomType=${room.typeParam}
+	public String getTypeParam() {
+		try {
+			return java.net.URLEncoder.encode(roomType, "UTF-8");
+		} catch (java.io.UnsupportedEncodingException e) {
+			return roomType;
 		}
-		bookedText += checkIn.substring(5) + " ~ " + checkOut.substring(5);
-	}
-	public String getBookedText() {
-		return bookedText;
-	}
-	// 검색 기간에 예약이 있어서 예약할 수 없나? (JSP 에서 ${room.soldOut})
-	public boolean isSoldOut() {
-		return !bookedText.equals("");
 	}
 
 	// 침대 표시 글자 : 한실 온돌처럼 침대가 없으면(0개) "온돌 (요)" (JSP 에서 ${room.bedLabel})
@@ -183,14 +168,29 @@ public class Room {
 		return price * (100 - discountRate) / 100;
 	}
 
-	// ★ 인원에 따른 1박 요금 = 할인가 + (기준 인원을 넘는 사람 수 x 1인 추가 요금)
-	//   예) 할인가 100,000원, 기준 2명, 추가 20,000원 -> 3명이면 120,000원, 2명 이하면 100,000원
-	public int getNightPrice(int guests) {
+	// 이 객실 전망의 1박 추가 요금 (JSP 에서 ${room.viewPrice})
+	public int getViewPrice() {
+		return viewPrice(viewType);
+	}
+
+	// 전망 요금까지 더한 1박 가격 (인원 추가 요금 제외) : 목록·추천에 "1박 OO원~" 으로 보여주는 값
+	public int getViewSalePrice() {
+		return getSalePrice() + getViewPrice();
+	}
+
+	// 기준 인원을 넘는 사람 수 x 1인 추가 요금 (1박)
+	public int getExtraGuestPrice(int guests) {
 		int extraGuests = guests - baseGuests;
 		if (extraGuests < 0) {
 			extraGuests = 0;
 		}
-		return getSalePrice() + extraGuests * extraPrice;
+		return extraGuests * extraPrice;
+	}
+
+	// ★ 인원·전망에 따른 1박 요금 = 할인가 + 전망 추가 요금 + (기준 인원을 넘는 사람 수 x 1인 추가 요금)
+	//   예) 할인가 100,000원, 오션뷰(+50,000), 기준 2명, 추가 20,000원 -> 3명이면 170,000원
+	public int getNightPrice(int guests) {
+		return getViewSalePrice() + getExtraGuestPrice(guests);
 	}
 
 	// ★ 기본 사진 : 관리자가 사진을 올리지 않은 객실(photo 가 NULL)은 images/rooms 의 그림을 쓴다.
@@ -203,12 +203,9 @@ public class Room {
 		if ("스탠다드 트윈".equals(roomType)) return "standard-twin";
 		if ("슈페리어 트리플".equals(roomType)) return "superior-triple";
 		if ("디럭스".equals(roomType)) return "deluxe";
-		if ("디럭스 오션뷰".equals(roomType)) return "deluxe-oceanview";
 		if ("디럭스 테라스".equals(roomType)) return "deluxe-terrace";
 		if ("이그제큐티브 킹".equals(roomType)) return "executive-king";
 		if ("패밀리".equals(roomType)) return "family";
-		if ("펫 프렌들리".equals(roomType)) return "pet";
-		if ("펫 패밀리".equals(roomType)) return "pet-family";
 		if ("한실 온돌".equals(roomType)) return "ondol";
 		if ("복층 로프트".equals(roomType)) return "loft";
 		if ("주니어 스위트".equals(roomType)) return "junior-suite";

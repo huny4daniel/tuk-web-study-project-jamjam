@@ -25,10 +25,10 @@ public class AdminAi {
 	// AI 에게 알려 줄 테이블 구조 (db/hotel.sql 과 같게 유지)
 	private static final String SCHEMA =
 			"room(roomId PK, roomType 객실유형, roomNo 호실, roomSize 평수, price 정가, discountRate 할인율%, capacity 최대인원,"
-			+ " baseGuests 기준인원, extraPrice 1인추가요금, bedCount, breakfast 0/1, pet 0/1, viewType '오션뷰'/'시티뷰'/'파크뷰',"
+			+ " baseGuests 기준인원, extraPrice 1인추가요금, bedCount, viewType '오션뷰'/'시티뷰'/'파크뷰',"
 			+ " amenities 쉼표구분, description, photo 사진(조회 금지), photoType, avgRating, reviewCount, resCount)\n"
-			+ "reservation(resId PK, userId, roomId, roomType, roomNo, checkIn DATE, checkOut DATE, guests, totalPrice, breakfastCount 조식추가인원, breakfastPrice 조식추가금액,"
-			+ " couponCode, payMethod '카드결제'/'계좌이체'/'현장결제', payDetail, requestNote 요청사항, status '예약완료'/'취소', reviewed 0/1, resDate DATETIME)\n"
+			+ "reservation(resId PK, userId, roomId, roomType, roomNo, checkIn DATE, checkOut DATE, guests, totalPrice, breakfastCount 조식인원(조식 포함 예약이면 투숙인원, 아니면 0), breakfastPrice 조식금액,"
+			+ " couponCode, payMethod '카드결제'/'계좌이체', payDetail, requestNote 요청사항, status '예약완료'/'취소', reviewed 0/1, resDate DATETIME)\n"
 			+ "coupon(couponCode PK, couponName, discountRate, startDate DATE, endDate DATE)\n"
 			+ "review(reviewId PK, resId, userId, roomId, roomType, rating 1~5, content, regDate)\n"
 			+ "qna(qnaId PK, userId, title, content, answer NULL이면 답변대기, regDate, answerDate)\n"

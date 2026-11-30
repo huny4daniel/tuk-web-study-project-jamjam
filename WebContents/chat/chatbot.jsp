@@ -69,7 +69,7 @@
 			<button type="button" onclick="ask(this)">체크인, 체크아웃 시간이 언제인가요?</button>
 			<button type="button" onclick="ask(this)">4명이 묵을 수 있는 객실을 추천해 주세요.</button>
 			<button type="button" onclick="ask(this)">바다가 보이는 객실은 어떤 게 있나요?</button>
-			<button type="button" onclick="ask(this)">반려동물과 함께 갈 수 있나요?</button>
+			<button type="button" onclick="ask(this)">객실에서 흡연할 수 있나요?</button>
 			<button type="button" onclick="ask(this)">주차가 가능한가요?</button>
 		</div>
 

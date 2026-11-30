@@ -4,8 +4,9 @@
 <%@ include file="/inc/header.jsp" %>
 <%@ include file="/inc/reserveCheck.jsp" %>
 <%--
-	결제 상세 화면 (객실 상세의 [예약하기] → 여기 → [결제하기] → reserve.jsp)
-	검사와 금액 계산은 inc/reserveCheck.jsp 에서 하고, 여기서는 결과를 보여주기만 한다.
+	결제 상세 화면 (객실 예약 목록에서 객실 유형 선택 → 여기 → [결제하기] → reserve.jsp)
+	검사, 객실 배정, 금액 계산은 inc/reserveCheck.jsp 에서 하고, 여기서는 결과를 보여주기만 한다.
+	객실 옵션(전망, 조식)을 바꾸면 오른쪽 금액 표를 화면에서 바로 다시 계산한다 (실제 금액은 서버에서 다시 계산해서 비교).
 	쿠폰은 쿠폰함(디지털 쿠폰)에서 고른다 : 고르면 같은 주소에 mcId 를 붙여서 다시 여는 방식 (GET) → 금액은 서버에서 다시 계산
 	※ 실제 결제사(PG) 연동이 없는 모의 결제 : 카드번호는 화면에서만 확인하고 끝 4자리만 서버로 보낸다.
 --%>
@@ -32,55 +33,112 @@
 	} finally {
 		JdbcUtil.close(conn);
 	}
+
+	// ★ 전망 옵션 목록 : 시티뷰 / 파크뷰 / 오션뷰 마다 이 유형에 있는지, 빈 방이 몇 개인지, 1박 추가 요금
+	//   이 유형에 없는 전망이나 빈 방이 없는 전망은 고를 수 없게(disabled) 보여준다
+	//   viewJs : 고를 수 있는 전망마다 금액 계산에 필요한 값 (자바스크립트 객체 글자)
+	List<Map<String, Object>> viewOptions = new ArrayList<Map<String, Object>>();
+	String viewJs = "";
+	for (String v : Room.VIEW_TYPES) {
+		Map<String, Object> opt = new HashMap<String, Object>();
+		Room r = type.freeRoomOf(v);
+		opt.put("name", v);
+		opt.put("has", type.hasView(v));
+		opt.put("free", type.freeCountOf(v));
+		opt.put("price", Room.viewPrice(v));
+		opt.put("checked", v.equals(viewType));
+		viewOptions.add(opt);
+		if (r != null) {
+			viewJs += "\"" + v + "\": { roomId: " + r.getRoomId() + ", price: " + r.getPrice() + ", rate: " + r.getDiscountRate()
+					+ ", sale: " + r.getSalePrice() + ", view: " + r.getViewPrice() + ", extra: " + r.getExtraGuestPrice(guests) + " },\n";
+		}
+	}
 %>
+<c:set var="type" value="<%= type %>"/>
 <c:set var="room" value="<%= room %>"/>
+<c:set var="viewOptions" value="<%= viewOptions %>"/>
+<c:set var="breakfastOn" value="<%= breakfastOn %>"/>
 <c:set var="member" value="<%= member %>"/>
 <c:set var="guestList" value="<%= guestList %>"/>
 <c:set var="cardList" value="<%= cardList %>"/>
 <c:set var="coupon" value="<%= coupon %>"/>
 <c:set var="usableCoupons" value="<%= usableCoupons %>"/>
 <c:set var="nights" value="<%= nights %>"/>
-<c:set var="nightPrice" value="<%= nightPrice %>"/>
 <c:set var="roomTotal" value="<%= roomTotal %>"/>
 <c:set var="couponDiscount" value="<%= couponDiscount %>"/>
 <c:set var="payTotal" value="<%= payTotal %>"/>
-<c:set var="breakfastCount" value="<%= breakfastCount %>"/>
 <c:set var="breakfastTotal" value="<%= breakfastTotal %>"/>
 <c:set var="breakfastPrice" value="<%= Room.BREAKFAST_PRICE %>"/>
 <c:set var="extraGuests" value="<%= guests - room.getBaseGuests() %>"/>
+<c:set var="stayQuery" value='<%= "checkIn=" + checkIn + "&checkOut=" + checkOut + "&guests=" + guests %>'/>
+<c:set var="listUrl" value="${pageContext.request.contextPath}/room/roomList.jsp?${stayQuery}"/>
+<c:set var="detailUrl" value="${pageContext.request.contextPath}/room/roomDetail.jsp?roomType=${room.typeParam}&${stayQuery}"/>
 
 <div class="container">
-	<p><a class="muted" href="<%= ctx %>/room/roomDetail.jsp?roomId=${room.roomId}&checkIn=${param.checkIn}&checkOut=${param.checkOut}&guests=${param.guests}">← 객실로 돌아가기</a></p>
+	<p><a class="muted" href="${listUrl}">← 객실 유형 다시 고르기</a></p>
 	<span class="eyebrow">CHECKOUT</span>
 	<h2 class="page-title">예약 · 결제</h2>
-	<p class="page-sub">예약 내용과 금액을 확인하고 결제 방법을 선택해 주세요.</p>
+	<p class="page-sub">객실 옵션과 금액을 확인하고 결제 방법을 선택해 주세요.</p>
 
 	<form name="pf" action="reserve.jsp" method="post" onsubmit="return checkPay(this)">
-		<input type="hidden" name="roomId" value="${room.roomId}">
-		<input type="hidden" name="checkIn" value="${param.checkIn}">
-		<input type="hidden" name="checkOut" value="${param.checkOut}">
-		<input type="hidden" name="guests" value="${param.guests}">
+		<input type="hidden" name="roomType" value="<c:out value='${type.roomType}'/>">
+		<input type="hidden" name="checkIn" value="<c:out value='${param.checkIn}'/>">
+		<input type="hidden" name="checkOut" value="<c:out value='${param.checkOut}'/>">
+		<input type="hidden" name="guests" value="<c:out value='${param.guests}'/>">
 		<input type="hidden" name="mcId" value="${coupon.mcId}">
+		<!-- 화면에서 본 결제 금액 : 결제하는 사이 남은 방이 바뀌어 금액이 달라지면 reserve.jsp 에서 막는다 -->
+		<input type="hidden" name="expectTotal" value="${payTotal}">
 
 		<div class="pay-layout">
-			<!-- 왼쪽 : 예약 내용, 예약자, 결제 수단, 동의 -->
+			<!-- 왼쪽 : 예약 내용, 객실 옵션, 예약자, 결제 수단, 동의 -->
 			<div>
-				<!-- 카드 없이 묶음(group)으로 나눈다 : ① 예약 내용 ② 투숙 정보(예약자·투숙객·요청사항) ③ 결제 방법 + 동의 -->
+				<!-- 카드 없이 묶음(group)으로 나눈다 : ① 예약 내용 ② 객실 옵션 ③ 투숙 정보(예약자·투숙객·요청사항) ④ 결제 방법 + 동의 -->
 				<section class="group">
 					<div class="group-head"><h3>예약 내용</h3></div>
 					<div class="pay-room">
-						<img src="<%= ctx %>/room/photo.jsp?roomId=${room.roomId}" alt="${room.roomType}">
+						<img id="roomPhoto" src="<%= ctx %>/room/photo.jsp?roomId=${room.roomId}" alt="<c:out value='${type.roomType}'/>">
 						<div>
-							<span class="eyebrow">ROOM ${room.roomNo}</span>
-							<div class="name">${room.roomType} <span class="size">${room.roomSize}평</span></div>
-							<div class="muted">${room.breakfast == 1 ? '조식 포함' : '조식 미포함'} · ${room.bedLabel}</div>
+							<span class="eyebrow">ROOM TYPE</span>
+							<div class="name"><c:out value="${type.roomType}"/> <span class="size">${room.roomSize}평</span></div>
+							<div class="muted">${room.bedLabel} · 기준 ${room.baseGuests}명 / 최대 ${room.capacity}명</div>
+							<div class="muted"><a href="${detailUrl}">객실 정보 보기</a></div>
 						</div>
 					</div>
 					<div class="stay">
-						<div>체크인<b>${param.checkIn}</b>15:00 부터</div>
-						<div>체크아웃<b>${param.checkOut}</b>11:00 까지</div>
+						<div>체크인<b><c:out value="${param.checkIn}"/></b>15:00 부터</div>
+						<div>체크아웃<b><c:out value="${param.checkOut}"/></b>11:00 까지</div>
 						<div>숙박<b>${nights}박</b>&nbsp;</div>
-						<div>인원<b>${param.guests}명</b>기준 ${room.baseGuests}명 / 최대 ${room.capacity}명</div>
+						<div>인원<b><c:out value="${param.guests}"/>명</b>기준 ${room.baseGuests}명 / 최대 ${room.capacity}명</div>
+					</div>
+				</section>
+
+				<!-- 객실 옵션 : 전망(전망마다 1박 추가 요금), 조식(포함이면 투숙 인원 전원 1인 1박 추가 요금)
+				     이 유형에 없거나 남은 방이 없는 전망은 고를 수 없다 -->
+				<section class="group">
+					<div class="group-head">
+						<h3>객실 옵션</h3>
+						<span class="desc">옵션에 따라 요금이 달라집니다. 객실 유형에 없거나 남은 방이 없는 옵션은 선택할 수 없습니다.</span>
+					</div>
+					<h4 class="sub-title">전망</h4>
+					<div class="pay-methods option-pick">
+						<c:forEach var="opt" items="${viewOptions}">
+							<label class="${opt.free == 0 ? 'off' : ''}">
+								<%-- 옵션 이름 뒤 설명(요금 · 남은 객실)은 괄호 안 작은 회색 글씨 --%>
+								<input type="radio" name="viewType" value="${opt.name}" ${opt.checked ? 'checked' : ''} ${opt.free == 0 ? 'disabled' : ''} onclick="drawOptions()"> ${opt.name}
+								<span class="opt-desc">(<c:choose><c:when test="${opt.price == 0}">기본 요금</c:when><c:otherwise>1박 +<fmt:formatNumber value="${opt.price}" pattern="#,###"/>원</c:otherwise></c:choose> · <c:choose><c:when test="${not opt.has}">이 객실 유형에 없음</c:when><c:when test="${opt.free == 0}">남은 객실 없음</c:when><c:otherwise>남은 객실 ${opt.free}실</c:otherwise></c:choose>)</span>
+							</label>
+						</c:forEach>
+					</div>
+					<h4 class="sub-title">조식 <span class="opt-desc">(2층 레스토랑 07:00~10:00)</span></h4>
+					<div class="pay-methods option-pick">
+						<label>
+							<input type="radio" name="breakfast" value="0" ${breakfastOn ? '' : 'checked'} onclick="drawOptions()"> 조식 미포함
+							<span class="opt-desc">(추가 요금 없음)</span>
+						</label>
+						<label>
+							<input type="radio" name="breakfast" value="1" ${breakfastOn ? 'checked' : ''} onclick="drawOptions()"> 조식 포함
+							<span class="opt-desc">(1인 1박 +<fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원 · 투숙 인원 <c:out value="${param.guests}"/>명 모두)</span>
+						</label>
 					</div>
 				</section>
 
@@ -105,44 +163,24 @@
 					<p id="saveGuestRow" style="display:none;"><label><input type="checkbox" name="saveGuest" value="1"> 이 투숙객을 마이페이지에 저장해서 다음에도 불러오기</label></p>
 					<p class="muted">투숙객 목록은 <a href="<%= ctx %>/mypage/guest.jsp"><b>마이페이지 &gt; 투숙객</b></a>에서 관리합니다.</p>
 
-					<!-- 고객 요청사항 : 자주 쓰는 요청 버튼을 누르면 글이 덧붙고, 직접 써도 됨 -->
+					<!-- 고객 요청사항 : 자주 쓰는 요청 버튼을 누르면 글이 덧붙고, 한 번 더 누르면 지워진다. 직접 써도 됨 -->
 					<h4 class="sub-title">요청사항 <span class="muted">(선택)</span></h4>
-					<div class="chips">
-						<button type="button" onclick="addRequest(this)">높은 층 희망</button>
-						<button type="button" onclick="addRequest(this)">조용한 객실 희망</button>
-						<button type="button" onclick="addRequest(this)">늦은 체크인 (21시 이후)</button>
-						<button type="button" onclick="addRequest(this)">얼리 체크인 희망</button>
-						<button type="button" onclick="addRequest(this)">아기 침대 요청</button>
-						<button type="button" onclick="addRequest(this)">기념일 (케이크 문의)</button>
+					<div class="chips" id="requestPick">
+						<button type="button" onclick="toggleRequest(this)">높은 층 희망</button>
+						<button type="button" onclick="toggleRequest(this)">조용한 객실 희망</button>
+						<button type="button" onclick="toggleRequest(this)">늦은 체크인 (21시 이후)</button>
+						<button type="button" onclick="toggleRequest(this)">얼리 체크인 희망</button>
+						<button type="button" onclick="toggleRequest(this)">아기 침대 요청</button>
+						<button type="button" onclick="toggleRequest(this)">기념일 (케이크 문의)</button>
 					</div>
-					<textarea name="requestNote" maxlength="500" placeholder="호텔에 전달할 내용을 적어 주세요. 요청사항은 객실 사정에 따라 제공되지 않을 수 있습니다."></textarea>
+					<textarea name="requestNote" maxlength="500" oninput="drawRequest()" placeholder="호텔에 전달할 내용을 적어 주세요. 요청사항은 객실 사정에 따라 제공되지 않을 수 있습니다."></textarea>
 				</section>
-
-				<!-- 추가 옵션 : 조식 미포함 객실만. 체크하면 인원을 고르고, 금액은 오른쪽 표에 바로 반영 (실제 금액은 서버에서 다시 계산)
-				     서버로 가는 값은 hidden breakfastCount 하나 (체크 안 하면 0) -->
-				<c:if test="${room.breakfast == 0}">
-					<section class="group">
-						<div class="group-head"><h3>추가 옵션</h3></div>
-						<p><label><input type="checkbox" id="breakfastOn" ${breakfastCount > 0 ? 'checked' : ''} onclick="drawBreakfast()"> 조식 추가</label>
-							<span class="muted">2층 레스토랑 07:00~10:00 · 1인 1박 <fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원</span></p>
-						<p id="breakfastPick" style="${breakfastCount > 0 ? '' : 'display:none;'}">
-							<label>조식 인원</label>
-							<select id="breakfastSel" onchange="drawBreakfast()">
-								<c:forEach var="n" begin="1" end="${param.guests}">
-									<option value="${n}" ${n == (breakfastCount > 0 ? breakfastCount : param.guests) ? 'selected' : ''}>${n}명</option>
-								</c:forEach>
-							</select>
-						</p>
-						<input type="hidden" name="breakfastCount" value="${breakfastCount}">
-					</section>
-				</c:if>
 
 				<section class="group">
 					<div class="group-head"><h3>결제 방법</h3></div>
 					<div class="pay-methods">
 						<label><input type="radio" name="payMethod" value="카드결제" checked onclick="showPay()"> 카드결제</label>
 						<label><input type="radio" name="payMethod" value="계좌이체" onclick="showPay()"> 계좌이체</label>
-						<label><input type="radio" name="payMethod" value="현장결제" onclick="showPay()"> 현장결제</label>
 					</div>
 					<div class="pay-detail" id="pay-카드결제">
 						<!-- 등록 카드 : 고르면 카드사·카드 번호 칸은 숨긴다. [다른 카드]면 cardId 가 비고 카드사와 번호를 직접 넣는다. 별칭은 () 안에 (따로 안 정했으면 생략) -->
@@ -184,9 +222,6 @@
 						<p><label>입금자명</label><input type="text" name="depositor" value="<c:out value='${member.name}'/>"></p>
 						<p class="muted">※ 체크인 전날까지 입금해 주세요.</p>
 					</div>
-					<div class="pay-detail" id="pay-현장결제" style="display:none;">
-						<p>체크인할 때 프런트에서 카드 또는 현금으로 결제합니다.</p>
-					</div>
 
 					<h4 class="sub-title">취소 규정</h4>
 					<p class="muted" style="margin-top:0;">
@@ -199,25 +234,22 @@
 				</section>
 			</div>
 
-			<!-- 오른쪽 : 금액 내역 (스크롤해도 따라옴) -->
+			<!-- 오른쪽 : 금액 내역 (스크롤해도 따라옴). 옵션을 바꾸면 drawOptions() 가 다시 계산해서 채운다 -->
 			<div>
 				<div class="box box-key pay-sum">
 					<span class="eyebrow">PAYMENT</span>
 					<table class="sum">
-						<tr><td>객실 1박 요금</td><td><fmt:formatNumber value="${room.salePrice}" pattern="#,###"/>원</td></tr>
-						<c:if test="${room.discountRate > 0}">
-							<tr><td class="muted" colspan="2">정가 <fmt:formatNumber value="${room.price}" pattern="#,###"/>원에서 ${room.discountRate}% 할인</td></tr>
-						</c:if>
+						<tr><td>객실 1박 요금</td><td id="saleCell"><fmt:formatNumber value="${room.salePrice}" pattern="#,###"/>원</td></tr>
+						<tr id="originRow" style="${room.discountRate > 0 ? '' : 'display:none;'}"><td class="muted" colspan="2" id="originCell">정가 <fmt:formatNumber value="${room.price}" pattern="#,###"/>원에서 ${room.discountRate}% 할인</td></tr>
+						<tr id="viewRow" style="${room.viewPrice > 0 ? '' : 'display:none;'}"><td id="viewLabel">전망 (${room.viewType})</td><td id="viewCell">+<fmt:formatNumber value="${room.viewPrice}" pattern="#,###"/>원</td></tr>
 						<c:if test="${extraGuests > 0}">
-							<tr><td>인원 추가 (${extraGuests}명)</td><td>+<fmt:formatNumber value="${extraGuests * room.extraPrice}" pattern="#,###"/>원</td></tr>
+							<tr><td>인원 추가 (${extraGuests}명)</td><td id="extraCell">+<fmt:formatNumber value="${extraGuests * room.extraPrice}" pattern="#,###"/>원</td></tr>
 						</c:if>
-						<tr><td>객실 요금 (${nights}박)</td><td><fmt:formatNumber value="${roomTotal}" pattern="#,###"/>원</td></tr>
+						<tr><td>객실 요금 (${nights}박)</td><td id="roomTotalCell"><fmt:formatNumber value="${roomTotal}" pattern="#,###"/>원</td></tr>
 						<c:if test="${coupon != null}">
-							<tr class="minus"><td>쿠폰 할인 (${coupon.discountRate}%)<br><span class="muted"><c:out value="${coupon.couponName}"/></span></td><td>−<fmt:formatNumber value="${couponDiscount}" pattern="#,###"/>원</td></tr>
+							<tr class="minus"><td>쿠폰 할인 (${coupon.discountRate}%)<br><span class="muted"><c:out value="${coupon.couponName}"/></span></td><td id="couponCell">−<fmt:formatNumber value="${couponDiscount}" pattern="#,###"/>원</td></tr>
 						</c:if>
-						<c:if test="${room.breakfast == 0}">
-							<tr id="breakfastSum" style="${breakfastTotal > 0 ? '' : 'display:none;'}"><td id="breakfastLabel">조식 (${breakfastCount}명 × ${nights}박)</td><td id="breakfastAmount">+<fmt:formatNumber value="${breakfastTotal}" pattern="#,###"/>원</td></tr>
-						</c:if>
+						<tr id="breakfastSum" style="${breakfastTotal > 0 ? '' : 'display:none;'}"><td id="breakfastLabel">조식 (<c:out value="${param.guests}"/>명 × ${nights}박)</td><td id="breakfastAmount">+<fmt:formatNumber value="${breakfastTotal}" pattern="#,###"/>원</td></tr>
 						<tr class="total"><td>총 결제 금액</td><td id="payTotalCell"><fmt:formatNumber value="${payTotal}" pattern="#,###"/>원</td></tr>
 					</table>
 
@@ -260,12 +292,13 @@
 		box.value = box.value.replace(/[^0-9]/g, "").substring(0, 16).replace(/(\d{4})(?=\d)/g, "$1-");
 	}
 
-	// 고른 쿠폰 번호(mcId)를 붙여서 이 화면을 다시 연다 (금액은 서버에서 다시 계산)
+	// 고른 쿠폰 번호(mcId)를 붙여서 이 화면을 다시 연다 (금액은 서버에서 다시 계산, 고른 옵션도 유지)
 	function applyCoupon(mcId) {
 		var f = document.pf;
-		location.href = "payForm.jsp?roomId=" + f.roomId.value + "&checkIn=" + f.checkIn.value + "&checkOut=" + f.checkOut.value
-				+ "&guests=" + f.guests.value + "&mcId=" + mcId
-				+ "&breakfastCount=" + (f.breakfastCount ? f.breakfastCount.value : 0);   // 고른 조식 인원도 유지
+		location.href = "payForm.jsp?roomType=" + encodeURIComponent(f.roomType.value)
+				+ "&checkIn=" + f.checkIn.value + "&checkOut=" + f.checkOut.value + "&guests=" + f.guests.value
+				+ "&viewType=" + encodeURIComponent(f.viewType.value) + "&breakfast=" + f.breakfast.value
+				+ "&mcId=" + mcId;
 	}
 
 	// 투숙객 고르기 : 버튼에 담아 둔 이름·연락처를 입력칸에 채운다. [직접 입력]이면 비우고 저장 체크 칸을 보여줌
@@ -280,39 +313,96 @@
 		if (btn.dataset.name == "") f.guestName.focus();
 	}
 
-	// 요청사항 버튼 : 이미 들어 있지 않으면 글 끝에 덧붙인다
-	function addRequest(btn) {
-		var box = document.pf.requestNote;
-		var text = btn.textContent;
-		if (box.value.indexOf(text) >= 0) return;
-		box.value = box.value.trim() == "" ? text : box.value.trim() + ", " + text;
-		btn.className = "on";
+	// ===== 요청사항 버튼 =====
+	// 요청사항 글을 쉼표로 나눈 조각들 (앞뒤 공백, 빈 조각은 뺌)
+	function requestParts() {
+		var parts = document.pf.requestNote.value.split(",");
+		var list = [];
+		for (var i = 0; i < parts.length; i++) {
+			if (parts[i].trim() != "") list.push(parts[i].trim());
+		}
+		return list;
 	}
 
-	// ===== 조식 추가 : 체크·인원에 따라 hidden 값과 오른쪽 금액 표를 바꾼다 =====
+	// 버튼을 누르면 그 문구를 덧붙이고, 이미 들어 있으면(버튼이 켜져 있으면) 그 문구를 지운다
+	function toggleRequest(btn) {
+		var text = btn.textContent;
+		var parts = requestParts();
+		var idx = parts.indexOf(text);
+		if (idx >= 0) {
+			parts.splice(idx, 1);
+		} else {
+			parts.push(text);
+		}
+		document.pf.requestNote.value = parts.join(", ");
+		drawRequest();
+	}
+
+	// 글에 들어 있는 문구의 버튼만 켜진 상태로 (직접 지우거나 고쳐도 버튼 상태가 맞게)
+	function drawRequest() {
+		var parts = requestParts();
+		var buttons = document.querySelectorAll("#requestPick button");
+		for (var i = 0; i < buttons.length; i++) {
+			buttons[i].className = parts.indexOf(buttons[i].textContent) >= 0 ? "on" : "";
+		}
+	}
+
+	// ===== 객실 옵션 (전망, 조식) : 고른 옵션에 맞게 오른쪽 금액 표를 다시 계산 =====
+	//   계산 방법은 inc/reserveCheck.jsp 와 같다. 결제할 때 서버가 다시 계산해서 expectTotal 과 비교한다
+	var VIEWS = {   // 고를 수 있는 전망 → 그 전망으로 배정될 객실의 요금 (정가, 할인율, 할인가, 전망 요금, 인원 추가 요금)
+		<%= viewJs %>
+	};
 	var BREAKFAST_PRICE = ${breakfastPrice};   // 1인 1박 (Room.BREAKFAST_PRICE)
 	var NIGHTS = ${nights};
-	var BASE_TOTAL = ${payTotal - breakfastTotal};   // 조식을 뺀 결제 금액 (쿠폰까지 적용된 객실 요금)
+	var GUESTS = <%= guests %>;
+	var COUPON_RATE = ${coupon == null ? 0 : coupon.discountRate};
 	var EN = ${sessionScope.LANG == 'en'};   // 영어 화면이면 금액 글자를 영어로 (번역 스크립트는 처음 한 번만 바꾸므로)
+	var VIEW_EN = { "시티뷰": "City view", "파크뷰": "Park view", "오션뷰": "Ocean view" };
 
 	// 150000 → "150,000"
 	function comma(n) {
 		return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 	}
+	// 150000 → "150,000원" (영어 : "KRW 150,000")
+	function won(n) {
+		return EN ? "KRW " + comma(n) : comma(n) + "원";
+	}
+	function setText(id, text) {
+		var el = document.getElementById(id);
+		if (el) el.textContent = text;
+	}
+	function show(id, on) {
+		var el = document.getElementById(id);
+		if (el) el.style.display = on ? "" : "none";
+	}
 
-	function drawBreakfast() {
-		var on = document.getElementById("breakfastOn");
-		if (!on) return;   // 조식 포함 객실 : 옵션 칸이 없음
-		var count = on.checked ? Number(document.getElementById("breakfastSel").value) : 0;
-		var amount = count * BREAKFAST_PRICE * NIGHTS;
-		document.pf.breakfastCount.value = count;
-		document.getElementById("breakfastPick").style.display = on.checked ? "" : "none";
-		document.getElementById("breakfastSum").style.display = count > 0 ? "" : "none";
-		document.getElementById("breakfastLabel").textContent = EN ? "Breakfast (" + count + " × " + NIGHTS + " night(s))" : "조식 (" + count + "명 × " + NIGHTS + "박)";
-		document.getElementById("breakfastAmount").textContent = EN ? "+KRW " + comma(amount) : "+" + comma(amount) + "원";
-		var total = BASE_TOTAL + amount;
-		document.getElementById("payTotalCell").textContent = EN ? "KRW " + comma(total) : comma(total) + "원";
-		document.getElementById("payBtn").value = EN ? "Pay KRW " + comma(total) : comma(total) + "원 결제하기";
+	function drawOptions() {
+		var f = document.pf;
+		var viewName = f.viewType.value;
+		var v = VIEWS[viewName];
+		if (!v) return;
+		var night = v.sale + v.view + v.extra;                 // 1박 요금 (Room.getNightPrice)
+		var roomTotal = night * NIGHTS;
+		var afterCoupon = Math.floor(roomTotal * (100 - COUPON_RATE) / 100);
+		var breakfast = f.breakfast.value == "1" ? GUESTS * BREAKFAST_PRICE * NIGHTS : 0;
+		var total = afterCoupon + breakfast;
+
+		document.getElementById("roomPhoto").src = "<%= ctx %>/room/photo.jsp?roomId=" + v.roomId;
+		setText("saleCell", won(v.sale));
+		show("originRow", v.rate > 0);
+		setText("originCell", EN ? "List price " + won(v.price) + ", " + v.rate + "% off" : "정가 " + won(v.price) + "에서 " + v.rate + "% 할인");
+		show("viewRow", v.view > 0);
+		setText("viewLabel", EN ? "View (" + VIEW_EN[viewName] + ")" : "전망 (" + viewName + ")");
+		setText("viewCell", "+" + won(v.view));
+		setText("extraCell", "+" + won(v.extra));
+		setText("roomTotalCell", won(roomTotal));
+		setText("couponCell", "−" + won(roomTotal - afterCoupon));
+		show("breakfastSum", breakfast > 0);
+		setText("breakfastLabel", EN ? "Breakfast (" + GUESTS + " × " + NIGHTS + " night(s))" : "조식 (" + GUESTS + "명 × " + NIGHTS + "박)");
+		setText("breakfastAmount", "+" + won(breakfast));
+		setText("payTotalCell", won(total));
+		document.getElementById("payBtn").value = EN ? "Pay " + won(total) : won(total) + " 결제하기";
+		f.expectTotal.value = total;
 	}
 
 	// 결제 버튼 잠그기 / 풀기 (더블클릭으로 두 번 제출되는 것을 막음)
@@ -354,7 +444,8 @@
 		lockPay(false);
 		showPay();
 		showCard();
-		drawBreakfast();
+		drawOptions();
+		drawRequest();
 	});
 </script>
 <%@ include file="/inc/footer.jsp" %>

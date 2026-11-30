@@ -17,7 +17,7 @@
 <table class="list">
 	<tr>
 		<th>번호</th><th>사진</th><th>객실 유형</th><th>호실</th><th>정가</th><th>할인</th><th>판매가</th>
-		<th>인원</th><th>침대</th><th>조식</th><th>반려동물</th><th>평점</th><th>예약</th><th>관리</th>
+		<th>인원</th><th>침대</th><th>평점</th><th>예약</th><th>관리</th>
 	</tr>
 	<c:forEach var="room" items="${roomList}">
 		<tr>
@@ -30,8 +30,6 @@
 			<td><fmt:formatNumber value="${room.salePrice}" pattern="#,###"/></td>
 			<td>기준 ${room.baseGuests} / 최대 ${room.capacity}명<c:if test="${room.extraPrice > 0}"><br><span class="muted">1인 +<fmt:formatNumber value="${room.extraPrice}" pattern="#,###"/></span></c:if></td>
 			<td>${room.bedCount}</td>
-			<td>${room.breakfast == 1 ? 'O' : '-'}</td>
-			<td>${room.pet == 1 ? 'O' : '-'}</td>
 			<td><fmt:formatNumber value="${room.avgRating}" pattern="0.0"/></td>
 			<td>${room.resCount}</td>
 			<td style="white-space:nowrap;">

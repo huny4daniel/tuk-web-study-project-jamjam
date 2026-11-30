@@ -10,7 +10,7 @@
 ## 1. 실행 방법
 
 1. **DB 만들기** : HeidiSQL로 접속(root / 12345)해서 아래 중 하나를 열고 전체 실행(F9)
-   - `db/hotel.sql` : 객실 50실·15종(2~10층) + 테이블 11개 + 샘플 데이터(테스트 계정, 객실 등) → **개발·발표용은 이것**
+   - `db/hotel.sql` : 객실 50실·12종(2~10층) + 테이블 11개 + 샘플 데이터(테스트 계정, 객실 등) → **개발·발표용은 이것**
    - `db/hotel_schema.sql` : 테이블 구조만 (데이터 없음) → 빈 DB가 필요한 다른 서버용
    - 둘 다 `hotel` 데이터베이스를 새로 만듭니다 (이미 있으면 지우고 다시 만듦)
 2. **이클립스로 가져오기** : File → Import → General → Existing Projects into Workspace → `hotel` 폴더 선택
@@ -43,6 +43,7 @@ hotel/
 ├─ db/hotel.sql                  DB 테이블 + 샘플 데이터 (객실 사진은 비워 둠 → 기본 사진 사용)
 ├─ db/hotel_schema.sql           DB 구조만 (빈 테이블)
 ├─ db/breakfast.sql              쓰고 있는 DB 에 조식 추가 기능만 추가
+├─ db/room_option.sql            쓰고 있는 DB 를 객실 유형 예약 방식으로 변경 (조식·반려동물 컬럼 삭제, 유형별 요금 통일, FAQ 갱신)
 ├─ db/pay_card.sql               쓰고 있는 DB 에 결제수단 기능만 추가
 ├─ src/main/java/
 │   ├─ pool.jocl                 DB 접속 정보 (수업과 동일, DB 이름만 hotel)
@@ -57,13 +58,13 @@ hotel/
     │   ├─ header.jsp / footer.jsp            이용자 화면 위/아래
     │   ├─ adminHeader.jsp / adminFooter.jsp  관리자 화면 위/아래 (왼쪽 메뉴 레이아웃)
     │   ├─ loginCheck.jsp / adminCheck.jsp    로그인/관리자 검사
-    │   ├─ roomCard.jsp                       객실 카드 한 장
+    │   ├─ typeCard.jsp                       객실 유형 카드 한 장
     │   ├─ kakaoMap.jsp                       카카오 지도 SDK + 호텔 좌표 + 길찾기 함수
     │   ├─ reserveCheck.jsp                   예약 검사 + 금액 계산 (결제 화면과 예약 처리가 같이 씀)
     │   └─ translate.jsp                      영어 화면 번역 스크립트
     ├─ index.jsp                 메인
     ├─ member/                   회원가입, 아이디 중복확인, 로그인/로그아웃, 정보 수정, 회원 탈퇴
-    ├─ room/                     객실 목록(검색·필터·정렬·페이징), 객실 상세
+    ├─ room/                     객실 유형 목록(날짜·인원), 객실 유형 상세(예약 달력·리뷰)
     ├─ reserve/                  결제 화면(payForm), 예약 처리, 예약 확인서(resDetail), 예약 취소
     ├─ mypage/                   마이페이지 (내 예약, 내 리뷰, 쿠폰함, 투숙객, 결제수단)
     ├─ review/                   리뷰 쓰기 폼 / 등록 처리
@@ -141,16 +142,15 @@ JSP (화면)  ──>  DAO (SQL 실행)  ──>  MySQL
 | 2) 객실 관리 | admin/room/roomList, roomForm, roomSave, roomDelete | 등록·수정 폼 하나를 같이 씀. 사진은 cos.jar 로 받아 byte 배열로 읽어서 **DB에 저장** |
 | 객실 사진 출력 | room/photo.jsp, RoomDao.selectPhoto(), Room.getTypeImage()/getViewImage() | `<img src=".../room/photo.jsp?roomId=3">` → 관리자가 올린 사진이 DB 에 있으면 그 바이트를 그대로 내보내고, 없으면 유형·전망에 맞는 `images/rooms/유형-전망.png` 로 보냄(그 전망 그림이 없으면 같은 유형 다른 전망, 모르는 유형이면 noimage.svg) |
 | 3) 객실 조회·검색 | room/roomList.jsp, RoomDao.WHERE / setSearch() | ? 10개짜리 고정 SQL 하나. 조건을 안 고르면 항상 참이 되는 값을 넣음 (예: `breakfast >= 0`). 날짜를 넣으면 그 기간에 예약된 객실은 `not in` 으로 뺌 |
-| SOLD OUT 표시 | room/roomList.jsp, inc/roomCard.jsp, ReservationDao.selectOverlap(), Room.addBooked() | 날짜를 넣으면 그 기간과 겹치는 예약을 읽어 JSP for 문으로 같은 객실에 예약 기간을 붙임 → 카드에 SOLD OUT + 마감 기간. [예약 가능한 객실만] 을 체크하면 기존처럼 `not in` 으로 숨김 |
+| SOLD OUT 표시 | room/roomList.jsp, inc/typeCard.jsp, RoomDao.selectTypes(), RoomType | 그 기간에 예약이 있는 객실을 빼고 유형별 남은 객실 수를 셈 → 남은 방이 0이면 카드에 SOLD OUT. 객실 상세 달력은 그 날 밤 유형의 모든 방이 찼을 때만 마감 |
 | 예약 현황 달력 | room/roomDetail.jsp, ReservationDao.selectBookedByRoom() | 객실의 앞으로의 예약을 JS 배열로 넘겨 두 달 달력을 그림. 예약된 밤은 줄 긋기, 날짜를 누르면 체크인 → 체크아웃 순서로 예약 폼에 들어감 |
-| 페이징 | RoomDao.getRoomList(), RoomListView | 수업 catalogPaging 과 같은 `limit ?, ?` 방식 |
-| 뷰(전망) 추천 | index.jsp 의 VIEW GUIDE, RoomDao.selectBestByView() | 전망별 설명·추천 시간대와 그 전망에서 평점이 가장 높은 객실을 추천. 객실 목록 필터에 전망(viewType like ?, 안 고르면 '%') 추가 |
+| 뷰(전망) 추천 | index.jsp 의 VIEW GUIDE, RoomDao.selectBestByView() | 전망별 설명·추천 시간대와 그 전망에서 평점이 가장 높은 객실을 추천. 전망은 결제 화면 [객실 옵션]에서 고름 |
 | 4) 정렬 | RoomDao.makeOrderBy() | 가격 / 평점 / 인기(예약 수) 컬럼으로 order by. 예약 수는 `updateResCount()`(수업 updateFreq 와 같음), 평점은 `addRating()` 으로 갱신 |
-| 5) 예약 + 중복 방지 | reserve/payForm.jsp → reserve.jsp → resDetail.jsp, inc/reserveCheck.jsp, ReservationDao.countOverlap() | 결제 화면과 처리 페이지가 같은 검사·금액 계산 조각(reserveCheck)을 include → 화면 금액과 저장 금액이 항상 같고, 처리 페이지에서 한 번 더 검사. 모의 결제(카드사·할부 / 계좌이체 입금자 / 현장결제)와 취소 규정 동의.  겹치는 조건 : `기존 체크인 < 새 체크아웃 AND 기존 체크아웃 > 새 체크인`. 같은 날 체크아웃·체크인은 허용 |
+| 5) 예약 + 중복 방지 | reserve/payForm.jsp → reserve.jsp → resDetail.jsp, inc/reserveCheck.jsp, ReservationDao.countOverlap() | 결제 화면과 처리 페이지가 같은 검사·금액 계산 조각(reserveCheck)을 include → 화면 금액과 저장 금액이 항상 같고, 처리 페이지에서 한 번 더 검사. 모의 결제(카드사·할부 / 계좌이체 입금자, 현장결제는 없음)와 취소 규정 동의.  겹치는 조건 : `기존 체크인 < 새 체크아웃 AND 기존 체크아웃 > 새 체크인`. 같은 날 체크아웃·체크인은 허용 |
 | 예약 취소 | reserve/cancel.jsp (이용자), admin/reservation/resCancel.jsp (관리자) | 이용자는 체크인 전까지만 취소 가능 |
 | 디지털 쿠폰 | mypage/coupon.jsp(쿠폰함·받기), couponDown.jsp, admin/coupon/couponIssue.jsp, MemberCouponDao, inc/reserveCheck.jsp | 쿠폰 번호 입력 대신 쿠폰함에서 고름. 가입 시 자동 지급 / 쿠폰함에서 다운로드 / 관리자 지급(개인·전체). 결제 시 본인·미사용·기간 재검사 → 예약하면 used=1, 예약 취소하면 쿠폰 반환 |
 | 투숙객 등록 | mypage/guest.jsp(+guestSave, guestDelete), reserve/payForm.jsp, GuestDao | 마이페이지에 투숙객을 등록(최대 10명) → 결제 화면에서 본인/등록 투숙객/직접 입력을 고르면 이름·연락처가 채워짐. 직접 입력한 투숙객은 [저장] 체크 시 목록에 추가. 예약에 투숙객 이름·연락처 저장, 확인서와 관리자 화면에 표시. 회원 탈퇴 시 함께 삭제 |
-| 조식 추가 | reserve/payForm.jsp [추가 옵션], inc/reserveCheck.jsp, Room.BREAKFAST_PRICE, admin/index.jsp | 조식 미포함 객실은 결제 화면에서 조식 인원(0~투숙 인원)을 골라 1인 1박 20,000원에 추가. 금액은 reserveCheck 에서 계산(쿠폰은 객실 요금에만 적용)해 reservation.breakfastCount / breakfastPrice 에 저장. 확인서·마이페이지·관리자 예약 목록에 표시, 대시보드에 오늘 아침 조식 인원. 기존 DB 에는 db/breakfast.sql 실행 |
+| 객실 유형 예약 + 옵션 + 자동 배정 | room/roomList.jsp → reserve/payForm.jsp, inc/reserveCheck.jsp, RoomType, Room.viewPrice(), Room.BREAKFAST_PRICE | 메인에서 날짜·인원 → 객실 유형 선택(필터 없음) → 결제 화면 [객실 옵션]에서 전망(시티뷰 기본 / 파크뷰 +20,000 / 오션뷰 +50,000, 1박)과 조식(포함이면 투숙 인원 전원 1인 1박 +20,000)을 고름. 유형에 없거나 남은 방이 없는 전망은 고를 수 없음. 결제하면 그 유형·전망의 빈 방 중 호실 번호가 가장 낮은 방을 자동 배정(order by length(roomNo), roomNo). 결제 화면 금액(expectTotal)과 처리 시점 금액이 다르면 다시 확인하게 함. 조식 인원·금액은 reservation.breakfastCount / breakfastPrice 에 저장. 기존 DB 에는 db/room_option.sql 실행 |
 | 결제 카드 등록 | mypage/card.jsp(+cardSave, cardDefault, cardDelete), reserve/payForm.jsp, reserve.jsp, PayCardDao | 마이페이지에 카드를 등록(최대 5장, 첫 카드는 자동으로 기본) → 결제 화면에서 등록 카드(기본 카드가 먼저 선택됨)를 골라 [결제하기]. 본인 카드인지 서버에서 확인. [다른 카드]는 카드사와 카드 번호를 직접 입력. 모의 결제라 카드 번호는 끝 4자리만 서버로 보내고 저장. 회원 탈퇴 시 함께 삭제. 기존 DB 에는 db/pay_card.sql 실행 |
 | 고객 요청사항 | reserve/payForm.jsp, reserve.jsp, resDetail.jsp, admin/index.jsp, admin/reservation/reservationList.jsp | 결제 화면에서 자주 쓰는 요청 버튼 + 직접 입력 → reservation.requestNote 에 저장, 확인서와 관리자 화면(대시보드 오늘 체크인, 예약 관리)에 표시 |
 | 6) 할인 | 객실 할인율(room.discountRate) + 디지털 쿠폰(coupon → member_coupon) | 금액 = 1박 요금 × 박 수 × (100 − 쿠폰 할인율) / 100 |
@@ -166,8 +166,7 @@ JSP (화면)  ──>  DAO (SQL 실행)  ──>  MySQL
 | 9) 관리자 페이지 | admin/*/ (기능별 폴더) | 대시보드, 예약 현황, 쿠폰, 문의 답변, 리뷰 관리, 회원 목록 |
 | 추가) 교통편 | info/location.jsp, inc/kakaoMap.jsp | 카카오 지도에 호텔 위치 표시. 교통편을 누르면 브라우저 현재 위치(geolocation)를 출발지로 카카오맵 길찾기(`map.kakao.com/link/by/...`)를 새 창으로 엶 |
 | 추가) 주변 체험 | info/tour.jsp | 관광지 / 체험 / 맛집 소개. 카드의 data-lat/data-lng 로 카카오 지도에 마커(수업 restaurant-map.jsp 방식), 카드를 누르면 그 위치로 이동, 탭으로 분류별 마커만 표시 |
-| 추가) 상세 필터 | room/roomList.jsp 왼쪽 | 조식, 반려동물, 침대 수, 전망, 편의시설(욕조·주방·테라스·스파욕조·온돌·복층·안마의자·빔프로젝터 ...), 1박 요금(할인가 기준 양쪽 손잡이 슬라이더 + 가격대 버튼 5개, 양 끝은 조건 없음, 최소 > 최대면 서로 바꿈), 정렬, 결제 방법(예약할 때 선택) |
-| 객실 종류·옵션 | db/hotel.sql, Room.getBedLabel() | 15종(스탠다드 ~ 로열 스위트, 한실 온돌, 복층 로프트, 스파 스위트 등). 같은 종류도 객실마다 조식 포함(+15,000원)·반려동물 허용·전망이 다를 수 있음. 침대가 없는 온돌 객실은 "온돌 (요)" 로 표시 |
+| 객실 종류 | db/hotel.sql, Room.getBedLabel() | 12종(스탠다드 ~ 로열 스위트, 한실 온돌, 복층 로프트, 스파 스위트 등). 같은 유형은 크기·요금·인원이 같고 전망만 다름. 디럭스는 전망(시티뷰·파크뷰·오션뷰)을 골고루 나눔. 전 객실 금연, 반려동물 동반 불가. 침대가 없는 온돌 객실은 "온돌 (요)" 로 표시 |
 
 ---
 

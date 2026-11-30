@@ -11,7 +11,7 @@
 		roomCount = new RoomDao().selectAll(conn).size();
 		upcomingCount = resDao.countUpcoming(conn);
 		todayList = resDao.selectTodayCheckIn(conn);
-		breakfastToday = resDao.countBreakfastToday(conn);   // 오늘 아침 조식 인원 (포함 객실 + 추가 신청)
+		breakfastToday = resDao.countBreakfastToday(conn);   // 오늘 아침 조식 인원 (조식 포함으로 예약한 인원)
 		unansweredCount = new QnaDao().countUnanswered(conn);
 	} finally {
 		JdbcUtil.close(conn);
@@ -24,7 +24,7 @@
 	<div class="item">전체 객실<b><%= roomCount %>실</b></div>
 	<div class="item">투숙 예정 예약<b><%= upcomingCount %>건</b></div>
 	<div class="item">오늘 체크인<b>${todayList.size()}건</b></div>
-	<div class="item" title="조식 포함 객실 투숙객 + 조식 추가 인원">오늘 아침 조식<b><%= breakfastToday %>명</b></div>
+	<div class="item" title="조식 포함으로 예약한 투숙객 수">오늘 아침 조식<b><%= breakfastToday %>명</b></div>
 	<div class="item">답변 대기 문의<b><a href="qna/qnaList.jsp"><%= unansweredCount %>건</a></b></div>
 </div>
 

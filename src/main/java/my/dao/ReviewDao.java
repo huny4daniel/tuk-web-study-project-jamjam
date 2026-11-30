@@ -84,9 +84,9 @@ public class ReviewDao {
 		return list;
 	}
 
-	// 객실 상세 화면 : 그 객실의 리뷰
-	public List<Review> selectByRoom(Connection conn, int roomId) throws SQLException {
-		return selectList(conn, "roomId", String.valueOf(roomId));
+	// 객실 상세 화면 : 그 객실 유형의 리뷰 (같은 유형의 모든 호실 리뷰를 모아서)
+	public List<Review> selectByRoomType(Connection conn, String roomType) throws SQLException {
+		return selectList(conn, "roomType", roomType);
 	}
 
 	// 마이페이지 : 내가 쓴 리뷰

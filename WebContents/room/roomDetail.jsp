@@ -1,64 +1,88 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/header.jsp" %>
+<%--
+	객실 유형 상세 (메인 인기 객실·추천 객실, 결제 화면의 [객실 정보 보기], 마이페이지 예약 내역에서 들어옴)
+	주소 : roomDetail.jsp?roomType=디럭스  (예전 주소 roomDetail.jsp?roomId=3 도 그 객실의 유형으로 보여줌)
+	호실이 아니라 유형 단위 : 리뷰는 같은 유형의 모든 호실 리뷰, 달력은 그 날 밤 이 유형의 방이 전부 찼을 때만 '마감'
+--%>
 <%
-	int roomId = Integer.parseInt(request.getParameter("roomId"));
+	String roomType = request.getParameter("roomType");
 
-	// 한 페이지에서 DAO 두 개를 쓰지만 Connection 은 하나만 열고 마지막에 닫는다
 	Connection conn = ConnectionProvider.getConnection();
-	Room room = null;
+	RoomType type = null;
+	List<Room> roomsOfType = null;          // 이 유형의 호실들 (달력 계산용)
 	List<Review> reviewList = null;
-	List<Reservation> bookedList = null;   // 달력에 '마감'으로 표시할 이 객실의 앞으로의 예약
+	List<Reservation> bookedList = null;    // 이 유형 객실들의 앞으로의 예약
 	try {
-		room = new RoomDao().selectById(conn, roomId);
-		reviewList = new ReviewDao().selectByRoom(conn, roomId);
-		bookedList = new ReservationDao().selectBookedByRoom(conn, roomId);
+		RoomDao roomDao = new RoomDao();
+		String roomIdStr = request.getParameter("roomId");
+		if ((roomType == null || roomType.equals("")) && roomIdStr != null && roomIdStr.matches("[0-9]+")) {
+			Room one = roomDao.selectById(conn, Integer.parseInt(roomIdStr));
+			roomType = one == null ? null : one.getRoomType();
+		}
+		if (roomType != null) {
+			type = roomDao.selectType(conn, roomType, null, null, 1);
+			roomsOfType = roomDao.selectByType(conn, roomType);
+			reviewList = new ReviewDao().selectByRoomType(conn, roomType);
+			bookedList = new ReservationDao().selectBookedByType(conn, roomType);
+		}
 	} finally {
 		JdbcUtil.close(conn);
 	}
 
-	if (room == null) {
+	if (type == null) {
 		out.println("<script>alert('없는 객실입니다.'); location.href='roomList.jsp';</script>");
 		return;
 	}
+	Room room = type.getRoom();   // 대표 객실 (크기·인원·요금·설명)
 	// 편의시설 "WiFi,TV,욕조" -> 배열로 나눠서 태그처럼 보여주기
 	String[] amenityList = room.getAmenities() == null ? new String[0] : room.getAmenities().split(",");
+	// 이 유형의 전망별 1박 요금 (할인가 + 전망 추가 요금)
+	List<String[]> viewPrices = new ArrayList<String[]>();
+	for (String v : type.getViews()) {
+		viewPrices.add(new String[] { v, String.format("%,d", room.getSalePrice() + Room.viewPrice(v)) });
+	}
 %>
+<c:set var="type" value="<%= type %>"/>
 <c:set var="room" value="<%= room %>"/>
+<c:set var="roomsOfType" value="<%= roomsOfType %>"/>
 <c:set var="reviewList" value="<%= reviewList %>"/>
 <c:set var="amenityList" value="<%= amenityList %>"/>
 <c:set var="bookedList" value="<%= bookedList %>"/>
+<c:set var="viewPrices" value="<%= viewPrices %>"/>
+<c:set var="breakfastPrice" value="<%= Room.BREAKFAST_PRICE %>"/>
 
 <div class="container">
-	<p><a class="muted" href="javascript:history.back()">← 목록으로</a></p>
+	<p><a class="muted" href="javascript:history.back()">← 이전 화면으로</a></p>
 	<div class="detail">
 
 		<!-- 왼쪽 : 객실 정보 + 리뷰 -->
 		<div class="left">
-			<img class="main-photo" src="<%= ctx %>/room/photo.jsp?roomId=${room.roomId}" alt="${room.roomType}">
+			<img class="main-photo" src="<%= ctx %>/room/photo.jsp?roomId=${room.roomId}" alt="<c:out value='${type.roomType}'/>">
 			<div class="room-head">
-				<span class="eyebrow">ROOM ${room.roomNo}</span>
-				<h1>${room.roomType} <span class="size">${room.roomSize}평 · ${room.roomSizeM2}㎡</span></h1>
-				<c:if test="${room.reviewCount == 0}"><span class="new">NEW</span> <span class="muted">아직 리뷰가 없는 객실입니다</span></c:if>
-				<c:if test="${room.reviewCount > 0}"><span class="stars">★</span> <b><fmt:formatNumber value="${room.avgRating}" pattern="0.0"/></b> <span class="muted">· 리뷰 ${room.reviewCount}개 · 누적 예약 ${room.resCount}건</span></c:if>
+				<span class="eyebrow">ROOM TYPE · ${type.totalCount}실 운영</span>
+				<h1><c:out value="${type.roomType}"/> <span class="size">${room.roomSize}평 · ${room.roomSizeM2}㎡</span></h1>
+				<c:if test="${type.reviewCount == 0}"><span class="new">NEW</span> <span class="muted">아직 리뷰가 없는 객실입니다</span></c:if>
+				<c:if test="${type.reviewCount > 0}"><span class="stars">★</span> <b><fmt:formatNumber value="${type.avgRating}" pattern="0.0"/></b> <span class="muted">· 리뷰 ${type.reviewCount}개 · 누적 예약 ${type.resCount}건</span></c:if>
 			</div>
 			<div class="spec">
 				<div>GUESTS<b>기준 ${room.baseGuests}인 / 최대 ${room.capacity}인</b></div>
-				<div>VIEW<b>${room.viewType}</b></div>
+				<div>VIEW<b>${type.viewText}</b></div>
 				<div>BEDS<b>${room.bedLabel}</b></div>
-				<div>BREAKFAST<b>${room.breakfast == 1 ? '포함' : '미포함'}</b></div>
-				<div>PET<b>${room.pet == 1 ? '동반 가능' : '불가'}</b></div>
+				<div>BREAKFAST<b>선택 (1인 +<fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원)</b></div>
+				<div>NON-SMOKING<b>전 객실 금연</b></div>
 			</div>
 			<p class="pre"><c:out value="${room.description}"/></p>
 			<p style="margin-bottom:40px;">
 				<c:forEach var="a" items="${amenityList}"><span class="badge">${a}</span></c:forEach>
 			</p>
 
-			<!-- 예약 현황 달력 : 예약된 날은 '마감', 날짜를 누르면 오른쪽 예약 폼에 체크인/체크아웃이 들어간다 -->
+			<!-- 예약 현황 달력 : 이 유형의 방이 그 날 밤 모두 찼으면 '마감', 날짜를 누르면 오른쪽 예약 폼에 체크인/체크아웃이 들어간다 -->
 			<section class="group">
 				<div class="group-head">
 					<h3>예약 현황</h3>
-					<span class="desc">체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이미 예약이 찬 날입니다.</span>
+					<span class="desc">체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이 객실 유형의 방이 모두 찬 날입니다.</span>
 				</div>
 				<div class="cal-nav">
 					<button type="button" class="btn btn-small btn-line" onclick="moveMonth(-1)">‹ 이전</button>
@@ -70,8 +94,8 @@
 
 			<section class="group">
 				<div class="group-head">
-					<h3>투숙객 리뷰<span class="count">${room.reviewCount}개</span></h3>
-					<c:if test="${room.reviewCount > 0}"><span><span class="stars">★</span> <b><fmt:formatNumber value="${room.avgRating}" pattern="0.0"/></b></span></c:if>
+					<h3>투숙객 리뷰<span class="count">${type.reviewCount}개</span></h3>
+					<c:if test="${type.reviewCount > 0}"><span><span class="stars">★</span> <b><fmt:formatNumber value="${type.avgRating}" pattern="0.0"/></b></span></c:if>
 				</div>
 				<c:if test="${empty reviewList}">
 					<p class="muted">아직 작성된 리뷰가 없습니다.</p>
@@ -89,29 +113,30 @@
 			</section>
 		</div>
 
-		<!-- 오른쪽 : 예약 폼 -->
+		<!-- 오른쪽 : 예약 폼 → 결제 화면 (전망·조식은 결제 화면에서 고름) -->
 		<div class="right">
 			<div class="box box-key reserve-box">
 				<span class="eyebrow">RESERVATION</span>
 				<div class="price" style="margin-bottom:20px;">
 					<c:if test="${room.discountRate > 0}">
-						<span class="origin"><fmt:formatNumber value="${room.price}" pattern="#,###"/>원</span>
 						<span class="rate">${room.discountRate}%</span><br>
 					</c:if>
-					<span class="sale"><fmt:formatNumber value="${room.salePrice}" pattern="#,###"/>원</span> <span class="unit">/ 1박 (기준 ${room.baseGuests}인)</span>
+					<span class="sale"><fmt:formatNumber value="${type.minPrice}" pattern="#,###"/>원~</span> <span class="unit">/ 1박 (기준 ${room.baseGuests}인)</span>
+					<div class="muted">
+						전망별 1박 :
+						<c:forEach var="vp" items="${viewPrices}" varStatus="st">${vp[0]} ${vp[1]}원<c:if test="${not st.last}"> · </c:if></c:forEach>
+					</div>
 					<c:if test="${room.extraPrice > 0 and room.capacity > room.baseGuests}">
 						<div class="muted">기준 인원 초과 시 1인당 1박 +<fmt:formatNumber value="${room.extraPrice}" pattern="#,###"/>원</div>
 					</c:if>
-					<c:if test="${room.breakfast == 0}">
-						<div class="muted">조식 미포함 · 결제 화면에서 1인 1박 <%= String.format("%,d", Room.BREAKFAST_PRICE) %>원에 추가할 수 있습니다</div>
-					</c:if>
+					<div class="muted">조식 포함 선택 시 1인 1박 +<fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원</div>
 				</div>
 
 				<form name="rf" action="../reserve/payForm.jsp" method="get" onsubmit="return checkForm(this)">
-					<input type="hidden" name="roomId" value="${room.roomId}">
+					<input type="hidden" name="roomType" value="<c:out value='${type.roomType}'/>">
 					<div class="dates">
-						<p><label>체크인</label><input type="date" name="checkIn" value="${param.checkIn}" onchange="calc(); drawCalendar();"></p>
-						<p><label>체크아웃</label><input type="date" name="checkOut" value="${param.checkOut}" onchange="calc(); drawCalendar();"></p>
+						<p><label>체크인</label><input type="date" name="checkIn" value="<c:out value='${param.checkIn}'/>" onchange="calc(); drawCalendar();"></p>
+						<p><label>체크아웃</label><input type="date" name="checkOut" value="<c:out value='${param.checkOut}'/>" onchange="calc(); drawCalendar();"></p>
 					</div>
 					<p><label>인원 (최대 ${room.capacity}명)</label>
 						<input type="number" name="guests" min="1" max="${room.capacity}" value="${empty param.guests ? 1 : param.guests}" onchange="calc()">
@@ -121,7 +146,7 @@
 						<a class="btn btn-gold btn-block" href="<%= ctx %>/member/loginForm.jsp">로그인 후 예약하기</a>
 					<% } else { %>
 						<input type="submit" class="btn btn-gold btn-block" value="예약하기">
-						<p class="muted" style="text-align:center; margin:10px 0 0 0;">다음 화면에서 쿠폰과 결제 방법을 선택합니다</p>
+						<p class="muted" style="text-align:center; margin:10px 0 0 0;">다음 화면에서 전망·조식, 쿠폰, 결제 방법을 선택합니다</p>
 					<% } %>
 				</form>
 			</div>
@@ -130,37 +155,48 @@
 </div>
 
 <script>
-	// 이 객실의 예약된 기간들 (서버에서 받은 값을 자바스크립트 배열로)
-	//   예) [ {checkIn:"2026-12-24", checkOut:"2026-12-26"}, ... ]  → 24일, 25일 밤이 마감 (26일은 체크아웃 날이라 새 체크인 가능)
+	// 이 유형의 호실 번호(roomId)들과, 그 호실들의 예약된 기간 (서버에서 받은 값을 자바스크립트 배열로)
+	//   예) [ {roomId: 3, checkIn:"2026-12-24", checkOut:"2026-12-26"}, ... ]  → 3번 방은 24일, 25일 밤이 예약됨
+	var ROOM_IDS = [ <c:forEach var="r" items="${roomsOfType}" varStatus="st">${r.roomId}<c:if test="${not st.last}">, </c:if></c:forEach> ];
 	var booked = [
-		<c:forEach var="b" items="${bookedList}">{ checkIn: "${b.checkIn}", checkOut: "${b.checkOut}" },</c:forEach>
+		<c:forEach var="b" items="${bookedList}">{ roomId: ${b.roomId}, checkIn: "${b.checkIn}", checkOut: "${b.checkOut}" },</c:forEach>
 	];
 
-	// 그 날 밤이 예약돼 있나? (체크인 <= 날짜 < 체크아웃)
-	function isBooked(day) {
+	// 그 방이 checkIn ~ checkOut 사이에 예약이 있나? (서버의 중복 예약 검사와 같은 조건)
+	function roomBusy(roomId, checkIn, checkOut) {
 		for (var i = 0; i < booked.length; i++) {
-			if (booked[i].checkIn <= day && day < booked[i].checkOut) return true;
+			if (booked[i].roomId == roomId && booked[i].checkIn < checkOut && booked[i].checkOut > checkIn) return true;
 		}
 		return false;
 	}
 
-	// 체크인 ~ 체크아웃 사이에 예약된 밤이 하루라도 있나? (서버의 중복 예약 검사와 같은 조건)
-	function hasBookedBetween(checkIn, checkOut) {
-		for (var i = 0; i < booked.length; i++) {
-			if (booked[i].checkIn < checkOut && booked[i].checkOut > checkIn) return true;
+	// checkIn ~ checkOut 동안 계속 비어 있는 방이 하나라도 있나? (중간에 방을 옮기지 않고 묵을 수 있어야 함)
+	function hasFreeRoom(checkIn, checkOut) {
+		for (var i = 0; i < ROOM_IDS.length; i++) {
+			if (!roomBusy(ROOM_IDS[i], checkIn, checkOut)) return true;
 		}
 		return false;
+	}
+
+	// 숫자 -> 'yyyy-MM-dd' 문자열 (시간대 문제를 피하려고 직접 만든다)
+	function dateStr(y, m, d) {
+		return y + "-" + (m < 10 ? "0" + m : m) + "-" + (d < 10 ? "0" + d : d);
+	}
+	// 'yyyy-MM-dd' 의 다음 날
+	function nextDay(day) {
+		var d = new Date(Number(day.substring(0, 4)), Number(day.substring(5, 7)) - 1, Number(day.substring(8, 10)) + 1);
+		return dateStr(d.getFullYear(), d.getMonth() + 1, d.getDate());
+	}
+
+	// 그 날 밤 이 유형의 방이 모두 찼나?
+	function isBooked(day) {
+		return !hasFreeRoom(day, nextDay(day));
 	}
 
 	// 달력 글자 (영어 화면이면 영어)
 	var isEn = ${sessionScope.LANG == 'en'};
 	var WEEK = isEn ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
 	var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-	// 숫자 -> 'yyyy-MM-dd' 문자열 (시간대 문제를 피하려고 직접 만든다)
-	function dateStr(y, m, d) {
-		return y + "-" + (m < 10 ? "0" + m : m) + "-" + (d < 10 ? "0" + d : d);
-	}
 
 	var now = new Date();
 	var todayStr = dateStr(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -215,14 +251,14 @@
 		var f = document.rf;
 		var choosingOut = f.checkIn.value != "" && f.checkOut.value == "" && day > f.checkIn.value;
 		if (choosingOut) {
-			if (hasBookedBetween(f.checkIn.value, day)) {
-				alert("선택한 기간 중에 이미 예약된 날이 있습니다. 다른 날짜를 골라 주세요.");
+			if (!hasFreeRoom(f.checkIn.value, day)) {
+				alert("선택한 기간 동안 계속 비어 있는 방이 없습니다. 다른 날짜를 골라 주세요.");
 				return;
 			}
 			f.checkOut.value = day;
 		} else {
 			if (isBooked(day)) {
-				alert("이미 예약이 찬 날입니다.");
+				alert("이 객실 유형은 그 날 모두 예약되었습니다.");
 				return;
 			}
 			f.checkIn.value = day;   // 체크인부터 다시 고르기
@@ -232,19 +268,19 @@
 		calc();
 	}
 
-	var salePrice = ${room.salePrice};   // 할인 적용된 1박 가격 (서버에서 받아 둔 값)
+	var minPrice = ${type.minPrice};      // 가장 싼 전망의 1박 요금 (할인가 + 전망 요금)
 	var capacity = ${room.capacity};
 	var baseGuests = ${room.baseGuests};  // 기준 인원
 	var extraPrice = ${room.extraPrice};  // 기준 인원을 넘는 1명당 1박 추가 요금
 
-	// 인원에 따른 1박 요금 (Room.java 의 getNightPrice 와 같은 계산)
+	// 인원에 따른 1박 요금 (가장 싼 전망 기준, Room.getNightPrice 와 같은 계산)
 	function nightPrice(guests) {
 		var extraGuests = guests - baseGuests;
 		if (extraGuests < 0) extraGuests = 0;
-		return salePrice + extraGuests * extraPrice;
+		return minPrice + extraGuests * extraPrice;
 	}
 
-	// 날짜를 고르면 "몇 박 x 가격" 예상 금액을 보여준다 (쿠폰 할인은 예약할 때 서버에서 계산)
+	// 날짜를 고르면 "몇 박 x 가격" 예상 금액을 보여준다 (전망·조식·쿠폰은 결제 화면에서 계산)
 	function calc() {
 		var f = document.rf;
 		if (f.checkIn.value == "" || f.checkOut.value == "") return;
@@ -254,18 +290,19 @@
 			box.innerHTML = "체크아웃은 체크인 다음 날 이후여야 합니다.";
 			return;
 		}
-		if (hasBookedBetween(f.checkIn.value, f.checkOut.value)) {
-			box.innerHTML = "<b>SOLD OUT</b><br>선택한 기간에 이미 예약이 있습니다. 달력에서 다른 날짜를 골라 주세요.";
+		if (!hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
+			box.innerHTML = "<b>SOLD OUT</b><br>선택한 기간에 남은 방이 없습니다. 달력에서 다른 날짜를 골라 주세요.";
 			return;
 		}
 		var guests = Number(f.guests.value);
 		var price = nightPrice(guests);
-		var text = nights + "박 × " + price.toLocaleString() + "원";
-		if (price > salePrice) {
-			text += "<br><span class='muted'>(기본 " + salePrice.toLocaleString() + "원 + 추가 " + (guests - baseGuests)
+		var text = nights + "박 × " + price.toLocaleString() + "원~";
+		if (price > minPrice) {
+			text += "<br><span class='muted'>(기본 " + minPrice.toLocaleString() + "원 + 추가 " + (guests - baseGuests)
 					+ "명 × " + extraPrice.toLocaleString() + "원)</span>";
 		}
-		box.innerHTML = text + "<br>예상 금액 <b>" + (nights * price).toLocaleString() + "원</b>";
+		box.innerHTML = text + "<br>예상 금액 <b>" + (nights * price).toLocaleString() + "원부터</b>"
+				+ "<br><span class='muted'>전망·조식에 따라 달라집니다</span>";
 	}
 
 	function checkForm(f) {
@@ -277,8 +314,8 @@
 			alert("체크아웃은 체크인 다음 날 이후여야 합니다.");
 			return false;
 		}
-		if (hasBookedBetween(f.checkIn.value, f.checkOut.value)) {
-			alert("선택한 기간에 이미 예약이 있습니다.");
+		if (!hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
+			alert("선택한 기간에 남은 방이 없습니다.");
 			return false;
 		}
 		if (f.guests.value < 1 || f.guests.value > capacity) {

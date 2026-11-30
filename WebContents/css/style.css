@@ -209,34 +209,18 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .links { margin-top: 40px; display: flex; gap: 8px; }
 
 /* ---------- 6) 객실 목록 / 상세 ---------- */
-.room-layout { display: flex; gap: 40px; align-items: flex-start; }
-.filter { width: 270px; flex-shrink: 0; padding: 28px;   /* 배경·테두리는 box-key (검색은 이 화면의 주요 행동) */ position: sticky; top: 100px; }
-.filter h3 { font-family: var(--font); font-size: 12px; font-weight: 600; color: var(--glass); margin: 24px 0 12px 0; letter-spacing: 0.16em; }
-.filter h3:first-child { margin-top: 0; }
-.filter p { margin: 0 0 12px 0; }
-.filter label { font-size: 14px; }
-.filter label.title { display: block; font-size: 12px; color: var(--soft); margin-bottom: 5px; }
-.filter input[type=date], .filter input[type=number], .filter select { width: 100%; }
-.filter .price-filter { margin: 0 0 12px 0; }
-.filter .price-filter #priceText { color: var(--text); }
-.filter .price-note { display: block; font-size: 12px; }
-/* 가격대 슬라이더 : range 두 개를 같은 자리에 겹친다. 막대는 클릭을 통과시키고(pointer-events: none) 손잡이만 잡힌다 */
-.price-slider { position: relative; height: 22px; margin: 30px 0 16px 0; }   /* 위쪽 여백은 말풍선 자리 */
-.price-slider .track, .price-slider .fill { position: absolute; top: 10px; height: 2px; }
-.price-slider .track { left: 0; right: 0; background: var(--line); }
-.price-slider .fill { background: var(--glass); }
-.price-slider input[type=range] { position: absolute; left: 0; top: 0; z-index: 2; width: 100%; height: 22px; margin: 0; padding: 0; background: none; border: 0; outline: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
-.price-slider input[type=range]::-webkit-slider-runnable-track { height: 22px; background: none; }
-.price-slider input[type=range]::-moz-range-track { background: none; }
-.price-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--glass); background: var(--bg); cursor: grab; pointer-events: auto; }
-.price-slider input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--glass); background: var(--bg); cursor: grab; pointer-events: auto; }
-.price-slider input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--glass-soft); }
-.price-slider input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--glass-soft); }
-.price-slider .bubble { display: none; position: absolute; bottom: 28px; z-index: 4; transform: translateX(-50%); padding: 4px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--glass); color: var(--bg); }
-.price-slider .bubble.show { display: block; }
-.room-area { flex: 1; min-width: 0; }
-.room-area .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--line); color: var(--soft); }
-.room-area .top b { color: var(--text); }
+/* 객실 예약 목록 : 날짜·인원 칸 (메인 검색 띠와 같은 모양을 화면 안에 둠) + 결과 줄 */
+/*   메인 검색 띠보다 작게 : 칸 여백·글자를 줄이고 폭도 좁게 */
+.search-bar.in-page { grid-template-columns: repeat(3, minmax(0, 1fr)) 120px; max-width: 680px; padding: 0 0 0 16px; border: 1px solid var(--line); margin-bottom: 24px; }
+.search-bar.in-page .field { padding: 8px 14px; }
+.search-bar.in-page .field:first-child { padding-left: 0; }
+.search-bar.in-page label { font-size: 10px; margin-bottom: 2px; }
+.search-bar.in-page input, .search-bar.in-page select { font-size: 14px; }
+.search-bar.in-page input.btn { font-size: 13px; letter-spacing: 0.06em; padding: 8px 10px; }
+@media (max-width: 960px) { .search-bar.in-page { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } .search-bar.in-page input.btn { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .search-bar.in-page { grid-template-columns: 1fr; padding-right: 16px; } .search-bar.in-page .field { padding-left: 0; } }
+.list-top { padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--line); color: var(--soft); }
+.list-top b { color: var(--text); }
 
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
 .card { display: flex; flex-direction: column; }
@@ -268,11 +252,8 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .view-item h3 { margin: 0; font-size: 32px; font-weight: 700; }
 .view-item p { margin: 0; color: var(--soft); font-size: 14px; }
 .view-item .best-time { color: var(--text); font-size: 13px; margin-top: 4px; }
-.view-item .pick { margin-top: auto; padding-top: 20px; font-size: 17px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: baseline; }
-.view-item .pick small { grid-column: 1 / -1; font-size: 12px; color: var(--soft); }
-.view-item .pick span { color: var(--glass); white-space: nowrap; }
 .view-item .more { font-size: 13px; color: var(--soft); }
-.view-item .more:hover, .view-item .pick:hover b { color: var(--text); }
+.view-item .more:hover { color: var(--text); }
 @media (max-width: 960px) { .views { grid-template-columns: 1fr; } }
 
 /* 결제 상세 화면 (reserve/payForm.jsp) : 왼쪽 입력, 오른쪽 금액 (스크롤해도 따라옴) */
@@ -297,6 +278,10 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .pay-methods { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
 .pay-methods label { flex: 1; min-width: 110px; border: 1px solid var(--line); padding: 12px 14px; cursor: pointer; }
 .pay-methods label:has(input:checked) { border-color: var(--glass); background: var(--glass-soft); }
+/* 객실 옵션 (전망·조식) : 결제 방법과 같은 칸에 요금·남은 객실을 한 줄씩. 고를 수 없는 옵션은 흐리게 */
+/* 옵션 설명 : 이름 옆 괄호 안 작은 회색 글씨 */
+.opt-desc { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: 2px; }
+.option-pick label.off { opacity: 0.45; cursor: not-allowed; }
 .pay-detail { border-top: 1px solid var(--line); padding-top: 14px; }
 table.sum { width: 100%; border-collapse: collapse; margin: 6px 0 18px 0; font-size: 14px; }
 table.sum td { padding: 8px 0; vertical-align: top; }
@@ -476,8 +461,8 @@ body.admin { display: flex; min-height: 100vh; }
 	.search-bar .field:nth-child(3) { border-right: 0; }
 	.search-bar input.btn { grid-column: 1 / -1; padding: 16px; }
 	.hero .txt { padding-bottom: 32px; }
-	.room-layout, .detail { flex-direction: column; }
-	.filter, .detail .right { width: 100%; position: static; }
+	.detail { flex-direction: column; }
+	.detail .right { width: 100%; position: static; }
 	.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {

@@ -110,19 +110,13 @@ public class ReservationDao {
 		return list;
 	}
 
-	// ★ SOLD OUT 표시용 : 검색한 기간과 겹치는 '예약완료' 예약 전부 (모든 객실)
-	//   겹치는 조건은 countOverlap 과 같다. roomList.jsp 에서 객실마다 마감 기간을 붙이는 데 쓴다.
-	public List<Reservation> selectOverlap(Connection conn, String checkIn, String checkOut) throws SQLException {
+	// ★ 달력 표시용 : 한 객실 유형(지금 그 유형인 객실들)의 앞으로 남은 '예약완료' 예약 (체크아웃이 오늘 이후)
+	//   객실 상세 달력에서 "그 날 밤 이 유형의 방이 전부 찼는지" 를 계산하는 데 쓴다
+	public List<Reservation> selectBookedByType(Connection conn, String roomType) throws SQLException {
 		return selectList(conn,
-				"select * from reservation where status = '예약완료' and checkIn < ? and checkOut > ? order by checkIn",
-				checkOut, checkIn);
-	}
-
-	// ★ 달력 표시용 : 한 객실의 앞으로 남은 '예약완료' 예약 (체크아웃이 오늘 이후)
-	public List<Reservation> selectBookedByRoom(Connection conn, int roomId) throws SQLException {
-		return selectList(conn,
-				"select * from reservation where roomId = ? and status = '예약완료' and checkOut > curdate() order by checkIn",
-				String.valueOf(roomId), null);
+				"select * from reservation where roomId in (select roomId from room where roomType = ?)"
+				+ " and status = '예약완료' and checkOut > curdate() order by checkIn",
+				roomType, null);
 	}
 
 	public Reservation selectById(Connection conn, int resId) throws SQLException {
@@ -213,15 +207,14 @@ public class ReservationDao {
 
 	// 관리자 대시보드 : 오늘 아침 조식 인원 (레스토랑 준비용)
 	//   조식은 묵은 다음 날 아침에 먹으므로 체크인 < 오늘 <= 체크아웃 인 예약이 대상
-	//   조식 포함 객실은 투숙 인원 전원, 미포함 객실은 조식을 추가한 인원만 센다
+	//   조식은 예약 옵션이므로 예약에 저장된 조식 인원(breakfastCount)을 더한다
 	public int countBreakfastToday(Connection conn) throws SQLException {
 		Statement stmt = null;
 		ResultSet rs = null;
 		try {
 			stmt = conn.createStatement();
-			rs = stmt.executeQuery("select ifnull(sum(case when room.breakfast = 1 then res.guests else res.breakfastCount end), 0)"
-					+ " from reservation res join room on res.roomId = room.roomId"
-					+ " where res.status = '예약완료' and res.checkIn < curdate() and res.checkOut >= curdate()");
+			rs = stmt.executeQuery("select ifnull(sum(breakfastCount), 0) from reservation"
+					+ " where status = '예약완료' and checkIn < curdate() and checkOut >= curdate()");
 			rs.next();
 			return rs.getInt(1);
 		} finally {

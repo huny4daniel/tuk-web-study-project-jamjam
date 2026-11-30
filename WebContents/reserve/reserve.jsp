@@ -5,8 +5,9 @@
 <%@ include file="/inc/reserveCheck.jsp" %>
 <%--
 	예약 처리 (결제 화면 payForm.jsp 에서 [결제하기] 를 누르면 넘어옴)
-	순서 : ① 검사 + 금액 계산 (inc/reserveCheck.jsp 를 한 번 더 실행 → 화면을 거치지 않고 들어와도 막힘)
-	      → ② 동의 확인 → ③ 결제 상세 글 만들기 → ④ 저장 + 객실 예약 수 +1 → 예약 확인서로 이동
+	순서 : ① 검사 + 객실 배정 + 금액 계산 (inc/reserveCheck.jsp 를 한 번 더 실행 → 화면을 거치지 않고 들어와도 막힘)
+	      → ② 동의·금액 확인 → ③ 결제 상세 글 만들기 → ④ 저장 + 객실 예약 수 +1 → 예약 확인서로 이동
+	배정되는 객실(room)은 지금 이 순간 그 유형·전망의 빈 방 중 호실 번호가 가장 낮은 방이다.
 --%>
 <%
 	String loginId = (String) session.getAttribute("LOGIN");
@@ -17,8 +18,12 @@
 	if (error == null && !"1".equals(request.getParameter("agree"))) {
 		error = "취소 규정을 확인하고 결제에 동의해 주세요.";
 	}
+	// ②-1 결제 화면에서 본 금액과 지금 계산한 금액이 다르면 (그 사이 남은 방·쿠폰이 바뀐 경우) 다시 확인하게 한다
+	if (error == null && !String.valueOf(payTotal).equals(request.getParameter("expectTotal"))) {
+		error = "그 사이 남은 객실이 바뀌어 결제 금액이 달라졌습니다. 결제 화면을 새로 고쳐 금액을 다시 확인해 주세요.";
+	}
 
-	// ③ 결제 방법에 따라 확인서에 보여줄 결제 상세 (정해진 3가지만 허용)
+	// ③ 결제 방법에 따라 확인서에 보여줄 결제 상세 (카드결제 / 계좌이체 만 허용, 현장결제는 받지 않음)
 	String payDetail = null;
 	if ("카드결제".equals(payMethod)) {
 		String cardIdStr = request.getParameter("cardId");
@@ -47,8 +52,6 @@
 		}
 	} else if ("계좌이체".equals(payMethod)) {
 		payDetail = "입금자 " + request.getParameter("depositor") + " · 잠잠은행 000-0000-0000";
-	} else if ("현장결제".equals(payMethod)) {
-		payDetail = "체크인 시 프런트에서 결제";
 	} else if (error == null) {
 		error = "결제 방법을 선택해 주세요.";
 	}
@@ -67,14 +70,14 @@
 		// ④ 저장
 		Reservation res = new Reservation();
 		res.setUserId(loginId);
-		res.setRoomId(roomId);
+		res.setRoomId(room.getRoomId());       // 자동 배정된 객실 (reserveCheck.jsp)
 		res.setRoomType(room.getRoomType());   // 객실 이름도 예약에 같이 저장
 		res.setRoomNo(room.getRoomNo());
 		res.setCheckIn(checkIn);
 		res.setCheckOut(checkOut);
 		res.setGuests(guests);
 		res.setTotalPrice(payTotal);
-		res.setBreakfastCount(breakfastCount);   // 조식 추가 (reserveCheck.jsp 에서 검사·계산한 값)
+		res.setBreakfastCount(breakfastCount);   // 조식 옵션 (reserveCheck.jsp 에서 검사·계산한 값)
 		res.setBreakfastPrice(breakfastTotal);
 		res.setCouponCode(coupon == null ? null : coupon.getCouponCode());
 		res.setPayMethod(payMethod);
@@ -92,7 +95,7 @@
 		try {
 			ReservationDao resDao = new ReservationDao();
 			resDao.insert(conn, res);
-			new RoomDao().updateResCount(conn, roomId, 1);   // 객실 예약 수 +1 (인기순 정렬용)
+			new RoomDao().updateResCount(conn, room.getRoomId(), 1);   // 객실 예약 수 +1 (인기순 정렬용)
 			newResId = resDao.selectLatestByUser(conn, loginId).getResId();   // 방금 저장한 예약 번호
 			if (coupon != null) {
 				new MemberCouponDao().markUsed(conn, coupon.getMcId(), newResId);   // 쿠폰함의 쿠폰을 사용 완료로
