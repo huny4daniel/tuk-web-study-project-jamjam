@@ -1,5 +1,5 @@
 /* =========================================================
-   기간 선택 달력 위젯 (메인 index.jsp 검색 띠)
+   기간 선택 달력 위젯 (메인 index.jsp 검색 띠, 객실 상세 roomDetail.jsp 예약 폼)
    체크인·체크아웃 칸을 누르면 아래에 두 달짜리 달력이 열리고,
    첫 번째로 누른 날 = 체크인, 두 번째로 누른 날 = 체크아웃 → 기간이 한 번에 들어가고 달력이 닫힌다.
    칸은 readonly 라 키보드로 숫자를 칠 수 없다. 실제로 서버에 보내는 값은 hidden 칸(yyyy-MM-dd).
@@ -9,6 +9,13 @@
        <input type="text" class="rp-in" readonly>  <input type="hidden" name="checkIn">
        <input type="text" class="rp-out" readonly> <input type="hidden" name="checkOut">
        <div class="range-picker" hidden></div>
+
+   선택 기능 (객실 상세 예약 폼에서 씀)
+     data-short="yes"            : 칸에 연도 없이 "12월 24일 (목)" 으로 표시 (좁은 칸용)
+     form.rpBlocked = function(day)        : true 면 그 날은 체크인으로 고를 수 없음 (그 날 밤 방이 다 참)
+     form.rpRangeOk = function(in, out)    : false 면 그 날은 체크아웃으로 고를 수 없음 (그 기간 계속 빈 방이 없음)
+     form.addEventListener("rangechange", ...) : 날짜가 바뀔 때마다 불림 (예상 금액 다시 계산 등)
+     form.rpRefresh()            : 페이지가 hidden 칸 값을 직접 바꾼 뒤 칸 글자를 다시 쓰게 할 때
    ========================================================= */
 (function () {
 	var forms = document.querySelectorAll("[data-range-picker]");
@@ -21,6 +28,7 @@
 		var inText = form.querySelector(".rp-in"), outText = form.querySelector(".rp-out");
 		var inVal = form.checkIn, outVal = form.checkOut;
 		var box = form.querySelector(".range-picker");
+		var withYear = form.dataset.short != "yes";   // 칸에 연도까지 쓸지
 
 		var picking = "in";      // 다음에 누르는 날이 체크인인지(in) 체크아웃인지(out)
 		var hoverDay = "";       // 체크아웃을 고르는 중 마우스를 올린 날 (기간 미리보기)
@@ -51,8 +59,17 @@
 		}
 
 		function showText() {
-			inText.value = label(inVal.value, true);   // 검색 칸에는 연도까지
-			outText.value = label(outVal.value, true);
+			inText.value = label(inVal.value, withYear);   // 메인 검색 칸에는 연도까지
+			outText.value = label(outVal.value, withYear);
+			// 페이지에 "날짜 바뀜" 알림 (hidden 칸은 값을 바꿔도 change 이벤트가 안 생겨서 직접 보낸다)
+			form.dispatchEvent(new Event("rangechange"));
+		}
+		// 페이지가 정해 준 마감 검사 (없으면 아무 날이나 가능)
+		function blocked(day) {
+			return form.rpBlocked ? form.rpBlocked(day) : false;
+		}
+		function rangeOk(a, b) {
+			return form.rpRangeOk ? form.rpRangeOk(a, b) : true;
 		}
 
 		function monthHtml(y, m) {
@@ -68,12 +85,16 @@
 			for (var d = 1; d <= lastDate; d++) {
 				var day = dateStr(y, m, d);
 				var cls = "rp-day";
-				if (day < todayStr) cls += " past";
+				// 고를 수 없는 날 : 지난 날 / 체크아웃 고르는 중이면 그 기간에 빈 방이 없는 날 / 아니면 그 날 밤이 마감인 날
+				var off = false;
+				if (day < todayStr) { cls += " past"; off = true; }
+				else if (picking == "out" && start && day > start) { if (!rangeOk(start, day)) { cls += " booked"; off = true; } }
+				else if (blocked(day)) { cls += " booked"; off = true; }
 				if (day == todayStr) cls += " today";
 				if (day == start) cls += " start";
 				if (end && day == end) cls += " end";
 				if (start && end && day > start && day < end) cls += " in-range";
-				html += '<button type="button" class="' + cls + '" data-day="' + day + '"' + (day < todayStr ? ' disabled' : '') + '>' + d + '</button>';
+				html += '<button type="button" class="' + cls + '" data-day="' + day + '"' + (off ? ' disabled' : '') + '>' + d + '</button>';
 			}
 			return html + '</div></div>';
 		}
@@ -97,9 +118,9 @@
 				+ '<button type="button" class="btn btn-small btn-gold rp-close">' + (en ? "Done" : "완료") + '</button></div>';
 		}
 
-		function open(which) {
-			// 체크아웃 칸을 눌렀고 체크인이 있으면 체크아웃부터 고르게
-			picking = which == "out" && inVal.value ? "out" : "in";
+		function open() {
+			// 체크인 칸을 누르든 체크아웃 칸을 누르든 항상 체크인부터 → 체크아웃 순서로 고른다
+			picking = "in";
 			hoverDay = "";
 			var base = inVal.value || todayStr;
 			calYear = Number(base.substring(0, 4));
@@ -140,14 +161,14 @@
 			draw();
 		}
 
-		inText.addEventListener("click", function () { open("in"); });
-		outText.addEventListener("click", function () { open("out"); });
+		inText.addEventListener("click", function () { open(); });
+		outText.addEventListener("click", function () { open(); });
 		// 키보드로 칸에 들어왔을 때 : Enter / Space 로 달력 열기, 글자 입력은 막기
 		[inText, outText].forEach(function (el) {
 			el.addEventListener("keydown", function (e) {
 				if (e.key == "Enter" || e.key == " ") {
 					e.preventDefault();
-					open(el == inText ? "in" : "out");
+					open();
 				} else if (e.key != "Tab" && e.key != "Escape") {
 					e.preventDefault();
 				}
@@ -180,7 +201,7 @@
 		// 체크아웃을 고르는 중 마우스를 올리면 기간을 미리 보여줌
 		box.addEventListener("mouseover", function (e) {
 			var b = e.target.closest(".rp-day");
-			if (picking != "out" || !b || b.dataset.day == hoverDay) return;
+			if (picking != "out" || !b || b.disabled || b.dataset.day == hoverDay) return;
 			hoverDay = b.dataset.day;
 			var months = box.querySelectorAll(".rp-day");
 			for (var i = 0; i < months.length; i++) {
@@ -198,6 +219,7 @@
 			if (e.key == "Escape") close();
 		});
 
+		form.rpRefresh = showText;
 		showText();
 	}
 })();

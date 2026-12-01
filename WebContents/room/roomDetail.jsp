@@ -17,9 +17,13 @@
 	try {
 		RoomDao roomDao = new RoomDao();
 		String roomIdStr = request.getParameter("roomId");
-		if ((roomType == null || roomType.equals("")) && roomIdStr != null && roomIdStr.matches("[0-9]+")) {
-			Room one = roomDao.selectById(conn, Integer.parseInt(roomIdStr));
-			roomType = one == null ? null : one.getRoomType();
+		if ((roomType == null || roomType.equals("")) && roomIdStr != null) {
+			try {
+				Room one = roomDao.selectById(conn, Integer.parseInt(roomIdStr));
+				roomType = one == null ? null : one.getRoomType();
+			} catch (NumberFormatException e) {
+				// 숫자가 아닌 roomId 는 무시 (아래에서 '없는 객실' 안내)
+			}
 		}
 		if (roomType != null) {
 			type = roomDao.selectType(conn, roomType, null, null, 1);
@@ -38,10 +42,10 @@
 	Room room = type.getRoom();   // 대표 객실 (크기·인원·요금·설명)
 	// 편의시설 "WiFi,TV,욕조" -> 배열로 나눠서 태그처럼 보여주기
 	String[] amenityList = room.getAmenities() == null ? new String[0] : room.getAmenities().split(",");
-	// 이 유형의 전망별 1박 요금 (할인가 + 전망 추가 요금)
+	// 이 유형의 전망별 1박 요금 (할인가 + 전망 추가 요금) : 쉼표는 화면에서 fmt:formatNumber 로 붙인다
 	List<String[]> viewPrices = new ArrayList<String[]>();
 	for (String v : type.getViews()) {
-		viewPrices.add(new String[] { v, String.format("%,d", room.getSalePrice() + room.viewPriceOf(v)) });
+		viewPrices.add(new String[] { v, String.valueOf(room.getSalePrice() + room.viewPriceOf(v)) });
 	}
 %>
 <c:set var="type" value="<%= type %>"/>
@@ -60,8 +64,17 @@
 	} catch (Exception e) {
 		// 기본 1명
 	}
+	// 그중 어린이 수 (목록·결제 화면에서 가져온 값, 없거나 잘못되면 0)
+	int selChildren = 0;
+	try {
+		selChildren = Integer.parseInt(request.getParameter("children"));
+	} catch (Exception e) {
+		// 기본 0명
+	}
+	if (selChildren < 0 || selChildren >= selGuests) selChildren = 0;
 %>
 <c:set var="selGuests" value="<%= selGuests %>"/>
+<c:set var="selChildren" value="<%= selChildren %>"/>
 
 <div class="container">
 	<p><a class="muted" href="javascript:history.back()">← 이전 화면으로</a></p>
@@ -134,7 +147,7 @@
 					<span class="sale"><fmt:formatNumber value="${type.minPrice}" pattern="#,###"/>원~</span> <span class="unit">/ 1박 (기준 ${room.baseGuests}인)</span>
 					<div class="muted">
 						전망별 1박 :
-						<c:forEach var="vp" items="${viewPrices}" varStatus="st">${vp[0]} ${vp[1]}원<c:if test="${not st.last}"> · </c:if></c:forEach>
+						<c:forEach var="vp" items="${viewPrices}" varStatus="st">${vp[0]} <fmt:formatNumber value="${vp[1]}" pattern="#,###"/>원<c:if test="${not st.last}"> · </c:if></c:forEach>
 					</div>
 					<c:if test="${room.extraPrice > 0 and room.capacity > room.baseGuests}">
 						<div class="muted">기준 인원 초과 시 1인당 1박 +<fmt:formatNumber value="${room.extraPrice}" pattern="#,###"/>원</div>
@@ -142,20 +155,17 @@
 					<div class="muted">조식 포함 선택 시 1인 1박 +<fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원</div>
 				</div>
 
-				<form name="rf" action="../reserve/payForm.jsp" method="get" onsubmit="return checkForm(this)">
+				<%-- 체크인·체크아웃 칸을 누르면 메인과 같은 기간 선택 달력(js/rangePicker.js)이 열린다. 칸은 readonly, 실제 값은 hidden 칸 --%>
+				<form name="rf" action="../reserve/payForm.jsp" method="get" onsubmit="return checkForm(this)" data-range-picker data-short="yes" data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}">
 					<input type="hidden" name="roomType" value="<c:out value='${type.roomType}'/>">
 					<div class="dates">
-						<p><label>체크인</label><input type="date" name="checkIn" value="<c:out value='${param.checkIn}'/>" onchange="calc(); drawCalendar();"></p>
-						<p><label>체크아웃</label><input type="date" name="checkOut" value="<c:out value='${param.checkOut}'/>" onchange="calc(); drawCalendar();"></p>
+						<p><label for="checkInText">체크인</label><input type="text" id="checkInText" class="rp-in" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkIn" value="<c:out value='${param.checkIn}'/>"></p>
+						<p><label for="checkOutText">체크아웃</label><input type="text" id="checkOutText" class="rp-out" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkOut" value="<c:out value='${param.checkOut}'/>"></p>
+						<div class="range-picker" hidden></div>   <%-- 날짜 칸 바로 아래에 뜨도록 .dates 안에 둔다 --%>
 					</div>
-					<p><label>인원 (이 객실 최대 ${room.capacity}명)</label>
-						<%-- 인원 선택은 모든 화면에서 1 ~ 5명 (객실 최대 인원 검사는 checkForm) --%>
-						<select name="guests" onchange="calc()">
-							<c:forEach var="n" begin="1" end="5">
-								<option value="${n}" ${n == selGuests ? 'selected' : ''}>성인 ${n}명</option>
-							</c:forEach>
-						</select>
-					</p>
+					<%-- 인원 선택은 모든 화면에서 1 ~ 5명 (객실 최대 인원 검사는 checkForm)
+					     칸을 누르면 [−] [+] 패널(js/guestPicker.js)이 열리고, 값이 바뀌면 hidden 칸의 onchange 로 예상 금액을 다시 계산 --%>
+					<div class="guest-picker" data-guest-picker data-max="5"><label for="guestsText">인원 (이 객실 최대 ${room.capacity}명)</label><button type="button" id="guestsText" class="gp-toggle gp-boxed">성인 ${selGuests - selChildren}명</button><input type="hidden" name="guests" value="${selGuests}" onchange="calc()"><input type="hidden" name="children" value="${selChildren}"></div>
 					<div class="estimate" id="estimate">날짜를 선택하면 예상 금액이 표시됩니다.</div>
 					<% if (loginId == null) { %>
 						<a class="btn btn-gold btn-block" href="<%= ctx %>/member/loginForm.jsp">로그인 후 예약하기</a>
@@ -279,9 +289,18 @@
 			f.checkIn.value = day;   // 체크인부터 다시 고르기
 			f.checkOut.value = "";
 		}
-		drawCalendar();
-		calc();
+		f.rpRefresh();   // 오른쪽 체크인·체크아웃 칸 글자도 바꾸기 (→ rangechange 로 달력·금액도 다시 그림)
 	}
+
+	// 오른쪽 예약 폼의 기간 선택 달력(js/rangePicker.js)과 연결
+	//   마감된 날은 체크인으로 못 고르고, 그 기간 계속 빈 방이 없으면 체크아웃으로 못 고르게 (왼쪽 달력과 같은 검사)
+	document.rf.rpBlocked = isBooked;
+	document.rf.rpRangeOk = hasFreeRoom;
+	// 달력에서 날짜가 바뀌면 왼쪽 예약 현황 달력과 예상 금액을 다시 그린다
+	document.rf.addEventListener("rangechange", function () {
+		calc();
+		drawCalendar();
+	});
 
 	var minPrice = ${type.minPrice};      // 가장 싼 전망의 1박 요금 (할인가 + 전망 요금)
 	var capacity = ${room.capacity};
@@ -289,8 +308,9 @@
 	var extraPrice = ${room.extraPrice};  // 기준 인원을 넘는 1명당 1박 추가 요금
 
 	// 인원에 따른 1박 요금 (가장 싼 전망 기준, Room.getNightPrice 와 같은 계산)
-	function nightPrice(guests) {
-		var extraGuests = guests - baseGuests;
+	//   어린이는 인원 추가 요금이 없으므로 성인 수(adults)로 계산한다
+	function nightPrice(adults) {
+		var extraGuests = adults - baseGuests;
 		if (extraGuests < 0) extraGuests = 0;
 		return minPrice + extraGuests * extraPrice;
 	}
@@ -309,11 +329,11 @@
 			box.innerHTML = "<b>SOLD OUT</b><br>선택한 기간에 남은 방이 없습니다. 달력에서 다른 날짜를 골라 주세요.";
 			return;
 		}
-		var guests = Number(f.guests.value);
-		var price = nightPrice(guests);
+		var adults = Number(f.guests.value) - Number(f.children.value);   // 총 인원 - 어린이
+		var price = nightPrice(adults);
 		var text = nights + "박 × " + price.toLocaleString() + "원~";
 		if (price > minPrice) {
-			text += "<br><span class='muted'>(기본 " + minPrice.toLocaleString() + "원 + 추가 " + (guests - baseGuests)
+			text += "<br><span class='muted'>(기본 " + minPrice.toLocaleString() + "원 + 추가 " + (adults - baseGuests)
 					+ "명 × " + extraPrice.toLocaleString() + "원)</span>";
 		}
 		box.innerHTML = text + "<br>예상 금액 <b>" + (nights * price).toLocaleString() + "원부터</b>"
@@ -342,4 +362,6 @@
 	calc();   // 목록에서 날짜를 가지고 왔으면 바로 계산
 	drawCalendar();
 </script>
+<script src="<%= ctx %>/js/rangePicker.js?v=4"></script>
+<script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
 <%@ include file="/inc/footer.jsp" %>

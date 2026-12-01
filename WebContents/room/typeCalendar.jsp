@@ -73,13 +73,8 @@
 		<p class="muted" style="margin:0;">체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이 객실 유형의 방이 모두 찬 날입니다.</p>
 
 		<div class="tc-top">
-			<label>인원
-				<select name="guests">
-					<c:forEach var="n" begin="1" end="5">
-						<option value="${n}" ${n == defaultGuests ? 'selected' : ''}>성인 ${n}명</option>
-					</c:forEach>
-				</select>
-			</label>
+			<%-- 인원 : [−] [+] 패널 (js/guestPicker.js, 팝업 HTML 을 넣은 뒤 roomPopup.js 가 setupGuestPickers 로 연결) --%>
+			<div class="guest-picker" data-guest-picker data-max="5" data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}"><span class="gp-label">인원</span><button type="button" class="gp-toggle gp-boxed">성인 ${defaultGuests}명</button><input type="hidden" name="guests" value="${defaultGuests}"><input type="hidden" name="children" value="0"></div>
 			<div class="cal-nav">
 				<button type="button" class="btn btn-small btn-line" id="tcPrev">‹ 이전</button>
 				<button type="button" class="btn btn-small btn-line" id="tcNext">다음 ›</button>

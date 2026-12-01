@@ -25,13 +25,15 @@
 <meta charset="UTF-8">
 <title>호텔 잠잠 - Hotel JAMJAM</title>
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
-<link href="<%= ctx %>/css/style.css?v=13" rel="stylesheet" type="text/css">
+<link href="<%= ctx %>/css/style.css?v=14" rel="stylesheet" type="text/css">
 </head>
 <body>
 <header class="site-header">
 	<div class="inner">
 		<a class="logo" href="<%= ctx %>/index.jsp">JAMJAM</a>
 		<nav class="gnb">
+			<a href="<%= ctx %>/room/roomList.jsp">예약하기</a>
+			<a href="<%= ctx %>/room/typeList.jsp">객실 유형</a>
 			<a href="<%= ctx %>/info/location.jsp">오시는 길</a>
 			<a href="<%= ctx %>/info/tour.jsp">주변 즐길거리</a>
 			<a href="<%= ctx %>/faq/faqList.jsp">자주 묻는 질문</a>

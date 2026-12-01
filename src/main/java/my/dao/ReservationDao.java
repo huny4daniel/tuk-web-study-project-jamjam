@@ -21,6 +21,7 @@ public class ReservationDao {
 		res.setCheckIn(rs.getString("checkIn"));
 		res.setCheckOut(rs.getString("checkOut"));
 		res.setGuests(rs.getInt("guests"));
+		res.setChildren(rs.getInt("children"));
 		res.setTotalPrice(rs.getInt("totalPrice"));
 		res.setBreakfastCount(rs.getInt("breakfastCount"));
 		res.setBreakfastPrice(rs.getInt("breakfastPrice"));
@@ -41,8 +42,8 @@ public class ReservationDao {
 		try {
 			pstmt = conn.prepareStatement(
 					"insert into reservation (userId, roomId, roomType, roomNo, checkIn, checkOut, guests,"
-					+ " totalPrice, couponCode, payMethod, payDetail, requestNote, guestName, guestPhone, breakfastCount, breakfastPrice, status, reviewed, resDate)"
-					+ " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '예약완료', 0, now())");
+					+ " totalPrice, couponCode, payMethod, payDetail, requestNote, guestName, guestPhone, breakfastCount, breakfastPrice, children, status, reviewed, resDate)"
+					+ " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '예약완료', 0, now())");
 			pstmt.setString(1, res.getUserId());
 			pstmt.setInt(2, res.getRoomId());
 			pstmt.setString(3, res.getRoomType());
@@ -59,6 +60,7 @@ public class ReservationDao {
 			pstmt.setString(14, res.getGuestPhone());
 			pstmt.setInt(15, res.getBreakfastCount());
 			pstmt.setInt(16, res.getBreakfastPrice());
+			pstmt.setInt(17, res.getChildren());
 			pstmt.executeUpdate();
 		} finally {
 			JdbcUtil.close(pstmt);
@@ -112,11 +114,31 @@ public class ReservationDao {
 
 	// ★ 달력 표시용 : 한 객실 유형(지금 그 유형인 객실들)의 앞으로 남은 '예약완료' 예약 (체크아웃이 오늘 이후)
 	//   객실 상세 달력에서 "그 날 밤 이 유형의 방이 전부 찼는지" 를 계산하는 데 쓴다
+	//   (where 안의 서브쿼리 대신 ① 그 유형의 객실 번호를 읽고 ② 앞으로의 예약 중 그 객실 것만 고른다)
 	public List<Reservation> selectBookedByType(Connection conn, String roomType) throws SQLException {
-		return selectList(conn,
-				"select * from reservation where roomId in (select roomId from room where roomType = ?)"
-				+ " and status = '예약완료' and checkOut > curdate() order by checkIn",
-				roomType, null);
+		// ① 지금 이 유형인 객실 번호(roomId)들
+		List<Integer> roomIds = new ArrayList<Integer>();
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			pstmt = conn.prepareStatement("select roomId from room where roomType = ?");
+			pstmt.setString(1, roomType);
+			rs = pstmt.executeQuery();
+			while (rs.next()) {
+				roomIds.add(rs.getInt("roomId"));
+			}
+		} finally {
+			JdbcUtil.close(rs);
+			JdbcUtil.close(pstmt);
+		}
+		// ② 앞으로 남은 '예약완료' 예약 중 ① 의 객실 것만
+		List<Reservation> result = new ArrayList<Reservation>();
+		for (Reservation res : selectList(conn, "select * from reservation where status = ? and checkOut > curdate() order by checkIn", "예약완료", null)) {
+			if (roomIds.contains(res.getRoomId())) {
+				result.add(res);
+			}
+		}
+		return result;
 	}
 
 	public Reservation selectById(Connection conn, int resId) throws SQLException {
@@ -208,15 +230,19 @@ public class ReservationDao {
 	// 관리자 대시보드 : 오늘 아침 조식 인원 (레스토랑 준비용)
 	//   조식은 묵은 다음 날 아침에 먹으므로 체크인 < 오늘 <= 체크아웃 인 예약이 대상
 	//   조식은 예약 옵션이므로 예약에 저장된 조식 인원(breakfastCount)을 더한다
+	//   (집계 함수 sum 대신 해당 예약들을 읽어서 반복문으로 더한다)
 	public int countBreakfastToday(Connection conn) throws SQLException {
 		Statement stmt = null;
 		ResultSet rs = null;
+		int total = 0;
 		try {
 			stmt = conn.createStatement();
-			rs = stmt.executeQuery("select ifnull(sum(breakfastCount), 0) from reservation"
+			rs = stmt.executeQuery("select breakfastCount from reservation"
 					+ " where status = '예약완료' and checkIn < curdate() and checkOut >= curdate()");
-			rs.next();
-			return rs.getInt(1);
+			while (rs.next()) {
+				total += rs.getInt("breakfastCount");
+			}
+			return total;
 		} finally {
 			JdbcUtil.close(rs);
 			JdbcUtil.close(stmt);

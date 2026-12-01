@@ -30,7 +30,7 @@
 		if (cardIdStr == null || cardIdStr.equals("")) {
 			// 다른 카드(직접 입력) : 카드 번호는 끝 4자리만 넘어온다
 			String newLast4 = request.getParameter("newLast4");
-			if (newLast4 != null && newLast4.matches("[0-9]{4}")) {
+			if (PayCard.isLast4(newLast4)) {
 				payDetail = request.getParameter("cardCompany") + " ****" + newLast4 + " / " + request.getParameter("installment");
 			} else if (error == null) {
 				error = "카드 번호를 입력해 주세요.";
@@ -76,6 +76,7 @@
 		res.setCheckIn(checkIn);
 		res.setCheckOut(checkOut);
 		res.setGuests(guests);
+		res.setChildren(children);              // 그중 어린이 수 (reserveCheck.jsp)
 		res.setTotalPrice(payTotal);
 		res.setBreakfastCount(breakfastCount);   // 조식 옵션 (reserveCheck.jsp 에서 검사·계산한 값)
 		res.setBreakfastPrice(breakfastTotal);

@@ -41,7 +41,7 @@
 				<td>${res.roomType} ${res.roomNo}</td>
 				<td>${res.userId}<c:if test="${not empty res.guestName}"><br><span class="muted">투숙 <c:out value="${res.guestName}"/> · <c:out value="${res.guestPhone}"/></span></c:if></td>
 				<td>${res.checkIn} ~ ${res.checkOut}</td>
-				<td>${res.guests}명<c:if test="${res.breakfastCount > 0}"><br><span class="muted">조식 ${res.breakfastCount}명</span></c:if></td>
+				<td>${res.guests}명<c:if test="${res.children > 0}"><br><span class="muted">어린이 ${res.children}명</span></c:if><c:if test="${res.breakfastCount > 0}"><br><span class="muted">조식 ${res.breakfastCount}명</span></c:if></td>
 				<td><fmt:formatNumber value="${res.totalPrice}" pattern="#,###"/>원 · ${res.payMethod}</td>
 				<td class="left"><c:out value="${empty res.requestNote ? '-' : res.requestNote}"/></td>
 			</tr>

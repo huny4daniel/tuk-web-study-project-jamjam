@@ -22,7 +22,7 @@
 
 		if (!Arrays.asList(PayCard.COMPANIES).contains(company)) {
 			msg = "카드사를 선택하세요.";
-		} else if (last4 == null || !last4.matches("[0-9]{4}")) {
+		} else if (!PayCard.isLast4(last4)) {
 			msg = "카드번호 끝 4자리를 숫자로 입력하세요.";
 		} else if (exists) {
 			msg = "이미 등록한 카드입니다.";

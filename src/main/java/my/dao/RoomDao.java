@@ -2,10 +2,9 @@ package my.dao;
 
 import java.sql.*;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
 
 import my.model.Room;
 import my.model.RoomType;
@@ -17,9 +16,7 @@ public class RoomDao {
 	// 사진(photo)은 크기가 커서 목록에서는 빼고 가져온다. 사진은 selectPhoto() 로 따로.
 	private static final String COLUMNS =
 			"roomId, roomType, roomNo, roomSize, price, discountRate, capacity, baseGuests, extraPrice, bedCount,"
-			+ " viewType, amenities, description, avgRating, reviewCount, resCount,"
-			// 같은 유형에 전망이 한 종류뿐인가? (그런 유형은 전망 추가 요금을 받지 않음, Room.getViewPrice)
-			+ " (select count(distinct r2.viewType) from room r2 where r2.roomType = room.roomType) = 1 as singleView";
+			+ " viewType, amenities, description, avgRating, reviewCount, resCount";
 
 	// 호실 번호 오름차순 : '1001호' 가 '201호' 보다 앞에 오지 않도록 글자 수가 짧은 것(층이 낮은 것)부터
 	private static final String ORDER_BY_ROOM_NO = " order by length(roomNo), roomNo";
@@ -43,19 +40,18 @@ public class RoomDao {
 		room.setAvgRating(rs.getDouble("avgRating"));
 		room.setReviewCount(rs.getInt("reviewCount"));
 		room.setResCount(rs.getInt("resCount"));
-		room.setSingleView(rs.getBoolean("singleView"));
 		return room;
 	}
 
-	// SQL 하나를 실행해서 Room 목록으로 (? 는 문자열 값으로 순서대로 채움)
-	private List<Room> selectRooms(Connection conn, String sql, String... params) throws SQLException {
+	// SQL 하나를 실행해서 Room 목록으로 (param 이 있으면 ? 하나를 그 값으로 채움, 없으면 null)
+	private List<Room> selectRooms(Connection conn, String sql, String param) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Room> list = new ArrayList<Room>();
 		try {
 			pstmt = conn.prepareStatement(sql);
-			for (int i = 0; i < params.length; i++) {
-				pstmt.setString(i + 1, params[i]);
+			if (param != null) {
+				pstmt.setString(1, param);
 			}
 			rs = pstmt.executeQuery();
 			while (rs.next()) {
@@ -65,27 +61,62 @@ public class RoomDao {
 			JdbcUtil.close(rs);
 			JdbcUtil.close(pstmt);
 		}
+		markSingleView(conn, list);
 		return list;
+	}
+
+	// 같은 유형에 전망이 한 종류뿐인 객실 표시 (그런 유형은 전망 추가 요금을 받지 않음, Room.getViewPrice)
+	//   모든 객실의 (유형, 전망) 을 읽어서 유형마다 전망 목록을 만들고, 목록의 개수가 1 이면 한 종류
+	//   예) 스탠다드 : [시티뷰, 파크뷰] → 2종류 / 패밀리 : [파크뷰] → 1종류
+	//   (select 안의 서브쿼리 count(distinct ...) 대신 수업 방식인 select + 반복문 + HashMap 으로 센다)
+	private void markSingleView(Connection conn, List<Room> rooms) throws SQLException {
+		HashMap<String, ArrayList<String>> views = new HashMap<String, ArrayList<String>>();   // 유형 → 전망 목록
+		Statement stmt = null;
+		ResultSet rs = null;
+		try {
+			stmt = conn.createStatement();
+			rs = stmt.executeQuery("select roomType, viewType from room");
+			while (rs.next()) {
+				String type = rs.getString("roomType");
+				String view = rs.getString("viewType");
+				ArrayList<String> list = views.get(type);
+				if (list == null) {
+					list = new ArrayList<String>();
+					views.put(type, list);
+				}
+				if (!list.contains(view)) {
+					list.add(view);   // 처음 보는 전망만 추가
+				}
+			}
+		} finally {
+			JdbcUtil.close(rs);
+			JdbcUtil.close(stmt);
+		}
+		for (Room room : rooms) {
+			ArrayList<String> list = views.get(room.getRoomType());
+			room.setSingleView(list != null && list.size() == 1);
+		}
 	}
 
 	// 그 기간에 '예약완료' 예약이 있는 객실 번호(roomId)들
 	//   겹치는 조건 : 기존 체크인 < 새 체크아웃 그리고 기존 체크아웃 > 새 체크인 (ReservationDao.countOverlap 과 같음)
-	//   날짜가 없으면(null) 빈 집합 → 모든 객실이 빈 방
-	private Set<Integer> selectBookedRoomIds(Connection conn, String checkIn, String checkOut) throws SQLException {
-		Set<Integer> ids = new HashSet<Integer>();
+	//   날짜가 없으면(null) 빈 목록 → 모든 객실이 빈 방
+	//   같은 객실이 여러 번 들어 있어도 contains() 로 확인만 하므로 상관없다
+	private List<Integer> selectBookedRoomIds(Connection conn, String checkIn, String checkOut) throws SQLException {
+		List<Integer> ids = new ArrayList<Integer>();
 		if (checkIn == null || checkOut == null) {
 			return ids;
 		}
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		try {
-			pstmt = conn.prepareStatement("select distinct roomId from reservation"
+			pstmt = conn.prepareStatement("select roomId from reservation"
 					+ " where status = '예약완료' and checkIn < ? and checkOut > ?");
 			pstmt.setString(1, checkOut);
 			pstmt.setString(2, checkIn);
 			rs = pstmt.executeQuery();
 			while (rs.next()) {
-				ids.add(rs.getInt(1));
+				ids.add(rs.getInt("roomId"));
 			}
 		} finally {
 			JdbcUtil.close(rs);
@@ -99,9 +130,9 @@ public class RoomDao {
 	//   checkIn / checkOut 이 null 이면 날짜 상관없이 모든 객실을 빈 방으로 본다 (메인 화면 인기 객실용)
 	//   객실을 호실 번호 순서로 넣으므로 RoomType.freeRoomOf(전망) 이 '배정될 방' (빈 방 중 가장 낮은 번호)
 	public List<RoomType> selectTypes(Connection conn, String checkIn, String checkOut, int guests) throws SQLException {
-		Set<Integer> booked = selectBookedRoomIds(conn, checkIn, checkOut);
+		List<Integer> booked = selectBookedRoomIds(conn, checkIn, checkOut);
 		LinkedHashMap<String, RoomType> map = new LinkedHashMap<String, RoomType>();
-		for (Room room : selectRooms(conn, "select " + COLUMNS + " from room" + ORDER_BY_ROOM_NO)) {
+		for (Room room : selectRooms(conn, "select " + COLUMNS + " from room" + ORDER_BY_ROOM_NO, null)) {
 			if (room.getCapacity() < guests) {
 				continue;
 			}
@@ -127,14 +158,25 @@ public class RoomDao {
 
 	// 메인 화면용 인기 객실 유형 n개 (유형에 속한 객실들의 예약 수 합계가 많은 순)
 	public List<RoomType> selectPopularTypes(Connection conn, int n) throws SQLException {
-		List<RoomType> list = selectTypes(conn, null, null, 1);
-		list.sort((a, b) -> b.getResCount() - a.getResCount());
-		return list.size() > n ? new ArrayList<RoomType>(list.subList(0, n)) : list;
+		List<RoomType> rest = selectTypes(conn, null, null, 1);
+		List<RoomType> result = new ArrayList<RoomType>();
+		// 남은 유형 중 예약 수가 가장 많은 것을 하나씩 꺼내 n 개를 채운다 (정렬 대신 단순 반복)
+		//   예약 수가 같으면 앞쪽(호실 번호가 낮은) 유형이 먼저
+		while (result.size() < n && rest.size() > 0) {
+			int best = 0;
+			for (int i = 1; i < rest.size(); i++) {
+				if (rest.get(i).getResCount() > rest.get(best).getResCount()) {
+					best = i;
+				}
+			}
+			result.add(rest.remove(best));
+		}
+		return result;
 	}
 
 	// 관리자 객실 목록용 (조건 없이 전부, 등록 순서)
 	public List<Room> selectAll(Connection conn) throws SQLException {
-		return selectRooms(conn, "select " + COLUMNS + " from room order by roomId");
+		return selectRooms(conn, "select " + COLUMNS + " from room order by roomId", null);
 	}
 
 	// 한 유형의 객실 전부 (호실 번호 순서) : 객실 상세의 예약 달력에서 사용
@@ -156,6 +198,11 @@ public class RoomDao {
 		} finally {
 			JdbcUtil.close(rs);
 			JdbcUtil.close(pstmt);
+		}
+		if (room != null) {
+			List<Room> one = new ArrayList<Room>();
+			one.add(room);
+			markSingleView(conn, one);
 		}
 		return room;
 	}

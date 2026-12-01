@@ -12,7 +12,8 @@ public class Reservation {
 	private String roomNo;
 	private String checkIn;     // 'yyyy-MM-dd' 문자열
 	private String checkOut;
-	private int guests;
+	private int guests;         // 총 투숙 인원 (성인 + 어린이)
+	private int children;       // 그중 어린이 수 (인원 추가 요금 없음, 조식은 반값)
 	private int totalPrice;
 	private int breakfastCount; // 조식 추가 인원 (조식 미포함 객실에서 추가했을 때, 안 했으면 0)
 	private int breakfastPrice; // 조식 추가 금액 (인원 x 박 수 x 1인 1박 가격, totalPrice 에 포함)
@@ -105,6 +106,16 @@ public class Reservation {
 	}
 	public void setGuests(int guests) {
 		this.guests = guests;
+	}
+	public int getChildren() {
+		return children;
+	}
+	public void setChildren(int children) {
+		this.children = children;
+	}
+	// 성인 수 = 총 인원 - 어린이 수 (화면 표시용)
+	public int getAdults() {
+		return guests - children;
 	}
 	public int getTotalPrice() {
 		return totalPrice;

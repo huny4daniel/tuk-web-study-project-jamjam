@@ -63,7 +63,7 @@
 		viewList.add(new String[] {
 			v,
 			String.valueOf(photoRoomId),
-			String.format("%,d", room.getSalePrice() + room.viewPriceOf(v)),
+			String.valueOf(room.getSalePrice() + room.viewPriceOf(v)),   // 쉼표는 화면에서 fmt:formatNumber 로
 			String.valueOf(type.freeCountOf(v))
 		});
 	}
@@ -92,13 +92,11 @@
 			<button type="button" class="ti-view ${st.index == selIndex ? 'on' : ''}" data-view="${v[0]}" data-src="${ctx}/room/photo.jsp?roomId=${v[1]}" onclick="showView(this)">
 				<img src="${ctx}/room/photo.jsp?roomId=${v[1]}" alt="">
 				<span class="name">${v[0]}</span>
-				<span class="price">${v[2]}원~</span>
+				<span class="price"><fmt:formatNumber value="${v[2]}" pattern="#,###"/>원~</span>
 				<c:if test="${hasDates}">
-					<c:choose>
-						<c:when test="${v[3] == '0'}"><span class="left none">마감</span></c:when>
-						<%-- 마지막 1실은 마감과 같은 색으로 --%>
-						<c:otherwise><span class="left ${v[3] == '1' ? 'none' : ''}">남은 객실 ${v[3]}실</span></c:otherwise>
-					</c:choose>
+					<c:if test="${v[3] == '0'}"><span class="left none">마감</span></c:if>
+					<%-- 마지막 1실은 마감과 같은 색으로 --%>
+					<c:if test="${v[3] != '0'}"><span class="left ${v[3] == '1' ? 'none' : ''}">남은 객실 ${v[3]}실</span></c:if>
 				</c:if>
 			</button>
 		</c:forEach>
@@ -158,12 +156,10 @@
 		<span class="unit">/ 1박</span>
 		<div class="muted">고른 전망으로 예약합니다 (다음 화면에서 바꿀 수 있음)</div>
 	</div>
-	<c:choose>
-		<c:when test="${hasDates and type.soldOut}">
-			<a class="btn btn-line" id="tiReserve" href="#">다른 날짜 보기</a>
-		</c:when>
-		<c:otherwise>
-			<a class="btn btn-gold" id="tiReserve" href="#">예약하기</a>
-		</c:otherwise>
-	</c:choose>
+	<c:if test="${hasDates and type.soldOut}">
+		<a class="btn btn-line" id="tiReserve" href="#">다른 날짜 보기</a>
+	</c:if>
+	<c:if test="${not (hasDates and type.soldOut)}">
+		<a class="btn btn-gold" id="tiReserve" href="#">예약하기</a>
+	</c:if>
 </div>

@@ -114,10 +114,11 @@ CREATE TABLE reservation (
 	roomNo        VARCHAR(10)  NOT NULL,
 	checkIn       DATE         NOT NULL,
 	checkOut      DATE         NOT NULL,
-	guests        INT          NOT NULL,
+	guests        INT          NOT NULL,          -- 총 투숙 인원 (성인 + 어린이)
+	children      INT          NOT NULL DEFAULT 0,-- 그중 어린이 수 (인원 추가 요금 없음, 조식은 반값)
 	totalPrice    INT          NOT NULL,          -- 결제 금액 (조식 금액 포함)
 	breakfastCount INT         NOT NULL DEFAULT 0,-- 조식 인원 (조식 포함으로 예약하면 투숙 인원, 미포함이면 0)
-	breakfastPrice INT         NOT NULL DEFAULT 0,-- 조식 금액 (인원 x 박 수 x 1인 1박 가격)
+	breakfastPrice INT         NOT NULL DEFAULT 0,-- 조식 금액 ((성인 x 1인 1박 가격 + 어린이 x 반값) x 박 수)
 	couponCode    VARCHAR(30),
 	payMethod     VARCHAR(20)  NOT NULL,          -- 카드결제 / 계좌이체
 	payDetail     VARCHAR(100),                   -- 결제 상세 (카드사 / 할부, 입금자명 ...) 예약 확인서에 표시
@@ -293,6 +294,7 @@ INSERT INTO faq (category, question, answer) VALUES
 INSERT INTO translation (ko, en) VALUES
 ('호텔 잠잠 - Hotel JAMJAM', 'Hotel JAMJAM'),
 ('객실 예약', 'Rooms'),
+('객실 유형', 'Room Types'),
 ('오시는 길', 'Location'),
 ('주변 즐길거리', 'Things to Do'),
 ('자주 묻는 질문', 'FAQ'),

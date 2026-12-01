@@ -115,4 +115,29 @@ public class RoomType {
 		}
 		return min;
 	}
+
+	// 객실 예약 목록(room/roomList.jsp) 순서 : 남은 방이 있는 유형 먼저, 그 안에서는 1박 요금이 낮은 순
+	//   남은 유형 중 '맨 앞에 와야 할 것' 을 하나씩 꺼내 새 목록에 담는다 (정렬 함수·람다 대신 단순 반복)
+	public static List<RoomType> sortForList(List<RoomType> list) {
+		List<RoomType> rest = new ArrayList<RoomType>(list);
+		List<RoomType> result = new ArrayList<RoomType>();
+		while (rest.size() > 0) {
+			int first = 0;
+			for (int i = 1; i < rest.size(); i++) {
+				if (rest.get(i).comesBefore(rest.get(first))) {
+					first = i;
+				}
+			}
+			result.add(rest.remove(first));
+		}
+		return result;
+	}
+
+	// 이 유형이 other 보다 목록에서 앞에 와야 하나?
+	private boolean comesBefore(RoomType other) {
+		if (isSoldOut() != other.isSoldOut()) {
+			return !isSoldOut();   // 남은 방이 있는 쪽이 앞
+		}
+		return getMinPrice() < other.getMinPrice();   // 요금이 같으면 원래 순서(호실 번호 순) 유지
+	}
 }

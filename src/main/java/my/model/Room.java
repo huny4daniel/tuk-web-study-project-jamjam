@@ -4,6 +4,14 @@ package my.model;
 public class Room {
 	// 조식 옵션 : 결제 화면에서 [조식 포함]을 고르면 1인 1박 이 가격이 더해진다 (가격을 바꾸려면 여기만 고치면 됨)
 	public static final int BREAKFAST_PRICE = 20000;
+	// 어린이 조식은 성인의 반값 (어린이는 숙박 인원 추가 요금이 없고, 조식만 반값)
+	public static final int CHILD_BREAKFAST_PRICE = BREAKFAST_PRICE / 2;
+
+	// 조식 1박 금액 = 성인 수 x 성인 조식 요금 + 어린이 수 x 어린이 조식 요금
+	//   예) 성인 2명 + 어린이 1명 -> 2 x 20,000 + 1 x 10,000 = 50,000원 (1박)
+	public static int breakfastPerNight(int adults, int children) {
+		return adults * BREAKFAST_PRICE + children * CHILD_BREAKFAST_PRICE;
+	}
 
 	// 전망 옵션 : 전망별 1박 추가 요금 (시티뷰 기본). 결제 화면에서 전망을 고르면 객실 요금에 더해진다
 	public static final String[] VIEW_TYPES = { "시티뷰", "파크뷰", "오션뷰" };   // 화면에 보여주는 순서 (싼 것부터)
@@ -164,6 +172,51 @@ public class Room {
 		return "침대 " + bedCount + "개";
 	}
 
+	// 편의시설에 이 이름이 들어 있나? ("WiFi,TV,욕조" 에서 "욕조" 찾기)
+	public boolean hasAmenity(String name) {
+		return amenities != null && amenities.contains(name);
+	}
+
+	// ★ 추천 대상 (객실 유형 페이지 room/typeList.jsp 에서 ${type.room.recommend})
+	//   DB 에 따로 저장하지 않고 인원·침대·편의시설로 정한다 → 관리자가 객실 정보를 바꾸면 추천도 따라 바뀜
+	//   위에서부터 먼저 맞는 조건 하나를 쓴다 (특별한 시설 → 인원 순)
+	public String getRecommend() {
+		if (bedCount == 0) {
+			return "바닥 생활이 편한 어르신 동반 가족, 한옥 감성을 좋아하는 분";
+		}
+		if (hasAmenity("스파")) {
+			return "기념일·허니문 커플, 둘만의 조용한 휴식";
+		}
+		if (hasAmenity("안마의자") || hasAmenity("킹베드")) {
+			return "출장·혼자만의 휴식, 넓은 침대를 원하는 커플";
+		}
+		if (hasAmenity("복층")) {
+			return "친구 모임, 영화 보며 쉬고 싶은 일행";
+		}
+		if (hasAmenity("테라스")) {
+			return "바다를 보며 쉬고 싶은 커플, 노을을 좋아하는 분";
+		}
+		if (hasAmenity("주방") && capacity >= 5) {
+			return "아이와 함께하는 가족, 여럿이 함께하는 장기 투숙";
+		}
+		if (hasAmenity("주방")) {
+			return "특별한 날, 최고급 공간에서의 휴식";
+		}
+		if (hasAmenity("거실")) {
+			return "넉넉한 공간을 원하는 가족·일행";
+		}
+		if (baseGuests >= 3) {
+			return "세 명이 함께하는 친구 여행, 아이 동반 가족";
+		}
+		if (bedCount >= 2) {
+			return "침대를 따로 쓰고 싶은 친구·동료 2인 여행";
+		}
+		if (hasAmenity("욕조")) {
+			return "욕조에서 쉬고 싶은 커플, 3인 여행";
+		}
+		return "혼자 또는 둘이 떠나는 실속 여행";
+	}
+
 	// 할인이 적용된 1박 가격 (JSP에서 ${room.salePrice} 로 사용)
 	public int getSalePrice() {
 		return price * (100 - discountRate) / 100;
@@ -203,6 +256,7 @@ public class Room {
 
 	// ★ 인원·전망에 따른 1박 요금 = 할인가 + 전망 추가 요금 + (기준 인원을 넘는 사람 수 x 1인 추가 요금)
 	//   예) 할인가 100,000원, 오션뷰(+50,000), 기준 2명, 추가 20,000원 -> 3명이면 170,000원
+	//   ※ 어린이는 인원 추가 요금이 없으므로 부르는 쪽에서 성인 수(guests - children)를 넘긴다
 	public int getNightPrice(int guests) {
 		return getViewSalePrice() + getExtraGuestPrice(guests);
 	}

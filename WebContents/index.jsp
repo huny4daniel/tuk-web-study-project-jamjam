@@ -33,15 +33,8 @@
 	<form class="search-bar" action="<%= ctx %>/room/roomList.jsp" method="get" onsubmit="return checkDate(this)" data-range-picker data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}">
 		<div class="field"><label for="checkInText">체크인</label><input type="text" id="checkInText" class="rp-in" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkIn" value="<%= today %>"></div>
 		<div class="field"><label for="checkOutText">체크아웃</label><input type="text" id="checkOutText" class="rp-out" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkOut" value="<%= tomorrow %>"></div>
-		<div class="field"><label for="guests">인원</label>
-			<select id="guests" name="guests">
-				<option value="1">성인 1명</option>
-				<option value="2" selected>성인 2명</option>
-				<option value="3">성인 3명</option>
-				<option value="4">성인 4명</option>
-				<option value="5">성인 5명</option>
-			</select>
-		</div>
+		<%-- 인원 : 칸을 누르면 [−] [+] 패널(js/guestPicker.js)이 열린다. 실제 값은 hidden 칸 --%>
+		<div class="field guest-picker" data-guest-picker data-max="5"><label for="guestsText">인원</label><button type="button" id="guestsText" class="gp-toggle">성인 2명</button><input type="hidden" name="guests" value="2"><input type="hidden" name="children" value="0"></div>
 		<input type="submit" class="btn btn-gold" value="객실 검색">
 		<div class="range-picker" hidden></div>
 	</form>
@@ -59,14 +52,14 @@
 				모든 객실은 숙면을 위해 설계된 침구와 차음 설계를 갖추고 있으며,
 				일부 객실에서는 창밖으로 서해의 노을을 감상할 수 있습니다.
 			</p>
-			<a class="btn btn-line" href="<%= ctx %>/room/roomList.jsp">전체 객실 보기</a>
+			<a class="btn btn-line" href="<%= ctx %>/room/roomList.jsp">예약하러 가기</a>
 		</div>
 	</section>
 
 	<section class="section">
 		<div class="section-head">
 			<div><span class="eyebrow">BEST</span><h2>지금 가장 인기 있는 객실</h2></div>
-			<a href="<%= ctx %>/room/roomList.jsp">전체 객실 보기 →</a>
+			<a href="<%= ctx %>/room/typeList.jsp">전체 객실 보기 →</a>
 		</div>
 		<%-- 인기 객실 : 호실이 아니라 객실 유형 카드. 누르면 객실 정보 팝업 → [예약하기] → 팝업 안 달력에서 날짜 선택 → 결제 화면
 		     (카드 주소는 객실 상세 : 새 탭으로 열 때만 씀) --%>
@@ -136,7 +129,8 @@
 
 <%@ include file="/inc/typeModal.jsp" %>
 
-<script src="<%= ctx %>/js/rangePicker.js?v=2"></script>
+<script src="<%= ctx %>/js/rangePicker.js?v=4"></script>
+<script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
 <script>
 	// 체크인/체크아웃 둘 중 하나만 넣었거나 순서가 거꾸로면 막기
 	function checkDate(f) {

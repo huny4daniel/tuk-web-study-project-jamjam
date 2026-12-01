@@ -27,7 +27,15 @@
 		// 기본 2명
 	}
 	if (guests < 1) guests = 1;
-	if (guests > 5) guests = 5;   // 인원 선택은 모든 화면에서 최대 5명
+	if (guests > 5) guests = 5;   // 인원 선택은 모든 화면에서 최대 5명 (성인 + 어린이)
+	// 그중 어린이 수 (없거나 잘못되면 0, 성인이 1명은 남도록)
+	int children = 0;
+	try {
+		children = Integer.parseInt(request.getParameter("children"));
+	} catch (Exception e) {
+		// 기본 0명
+	}
+	if (children < 0 || children >= guests) children = 0;
 
 	String checkIn = inDate.toString();
 	String checkOut = outDate.toString();
@@ -41,7 +49,7 @@
 		JdbcUtil.close(conn);
 	}
 	// 남은 방이 있는 유형 먼저, 그 안에서는 1박 요금이 낮은 순
-	typeList.sort((a, b) -> a.isSoldOut() != b.isSoldOut() ? (a.isSoldOut() ? 1 : -1) : a.getMinPrice() - b.getMinPrice());
+	typeList = RoomType.sortForList(typeList);
 	int freeTypeCount = 0;
 	for (RoomType t : typeList) {
 		if (!t.isSoldOut()) freeTypeCount++;
@@ -51,6 +59,7 @@
 <c:set var="checkIn" value="<%= checkIn %>"/>
 <c:set var="checkOut" value="<%= checkOut %>"/>
 <c:set var="guests" value="<%= guests %>"/>
+<c:set var="children" value="<%= children %>"/>
 <c:set var="nights" value="<%= nights %>"/>
 <c:set var="freeTypeCount" value="<%= freeTypeCount %>"/>
 
@@ -59,22 +68,19 @@
 	<h2 class="page-title">객실 예약</h2>
 	<p class="page-sub">객실 유형을 고르면 결제 화면에서 전망과 조식을 선택합니다.</p>
 
-	<!-- 날짜 · 인원 (메인 화면 검색과 같은 칸) -->
-	<form class="search-bar in-page" action="roomList.jsp" method="get" onsubmit="return checkDate(this)">
-		<div class="field"><label for="checkIn">체크인</label><input type="date" id="checkIn" name="checkIn" value="${checkIn}" min="<%= today %>" onchange="fixCheckOut(this.form)"></div>
-		<div class="field"><label for="checkOut">체크아웃</label><input type="date" id="checkOut" name="checkOut" value="${checkOut}" min="<%= today.plusDays(1) %>"></div>
-		<div class="field"><label for="guests">인원</label>
-			<select id="guests" name="guests">
-				<c:forEach var="n" begin="1" end="5">
-					<option value="${n}" ${n == guests ? 'selected' : ''}>성인 ${n}명</option>
-				</c:forEach>
-			</select>
-		</div>
+	<!-- 날짜 · 인원 (메인 화면 검색과 같은 칸)
+	     체크인·체크아웃 칸을 누르면 메인과 같은 기간 선택 달력(js/rangePicker.js)이 열린다. 칸은 readonly, 실제 값은 hidden 칸 -->
+	<form class="search-bar in-page" action="roomList.jsp" method="get" onsubmit="return checkDate(this)" data-range-picker data-short="yes" data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}">
+		<div class="field"><label for="checkInText">체크인</label><input type="text" id="checkInText" class="rp-in" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkIn" value="${checkIn}"></div>
+		<div class="field"><label for="checkOutText">체크아웃</label><input type="text" id="checkOutText" class="rp-out" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkOut" value="${checkOut}"></div>
+		<%-- 인원 : 칸을 누르면 [−] [+] 패널(js/guestPicker.js)이 열린다. 실제 값은 hidden 칸 --%>
+		<div class="field guest-picker" data-guest-picker data-max="5"><label for="guestsText">인원</label><button type="button" id="guestsText" class="gp-toggle">성인 ${guests - children}명</button><input type="hidden" name="guests" value="${guests}"><input type="hidden" name="children" value="${children}"></div>
 		<input type="submit" class="btn btn-gold" value="다시 검색">
+		<div class="range-picker" hidden></div>
 	</form>
 
 	<div class="list-top">
-		<b>${checkIn} ~ ${checkOut}</b> (${nights}박) · ${guests}명 · 예약 가능한 객실 유형 <b>${freeTypeCount}</b>개
+		<b>${checkIn} ~ ${checkOut}</b> (${nights}박) · ${guests}명<c:if test="${children > 0}"> (어린이 ${children}명)</c:if> · 예약 가능한 객실 유형 <b>${freeTypeCount}</b>개
 	</div>
 
 	<c:if test="${empty typeList}">
@@ -85,8 +91,8 @@
 	<div class="cards" data-type-popup="pay">
 		<c:forEach var="type" items="${typeList}">
 			<%-- 남은 방이 있으면 결제 화면으로, 다 찼으면 객실 상세(예약 달력)로 --%>
-			<c:set var="cardHref" value="${pageContext.request.contextPath}${type.soldOut ? '/room/roomDetail.jsp' : '/reserve/payForm.jsp'}?roomType=${type.room.typeParam}&checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}"/>
-			<c:set var="cardNote"><c:choose><c:when test="${type.soldOut}">예약 마감</c:when><c:otherwise>남은 객실 ${type.freeCount}실</c:otherwise></c:choose></c:set>
+			<c:set var="cardHref" value="${pageContext.request.contextPath}${type.soldOut ? '/room/roomDetail.jsp' : '/reserve/payForm.jsp'}?roomType=${type.room.typeParam}&checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}&children=${children}"/>
+			<c:set var="cardNote"><c:if test="${type.soldOut}">예약 마감</c:if><c:if test="${not type.soldOut}">남은 객실 ${type.freeCount}실</c:if></c:set>
 			<%@ include file="/inc/typeCard.jsp" %>
 		</c:forEach>
 	</div>
@@ -95,18 +101,7 @@
 <%@ include file="/inc/typeModal.jsp" %>
 
 <script>
-	// 체크인을 바꿨을 때 체크아웃이 같은 날이거나 더 빠르면 체크인 다음 날로 맞춰 준다
-	function fixCheckOut(f) {
-		if (f.checkIn.value == "") return;
-		var next = new Date(f.checkIn.value);
-		next.setDate(next.getDate() + 1);
-		var nextStr = next.toISOString().substring(0, 10);   // 'yyyy-MM-dd'
-		f.checkOut.min = nextStr;
-		if (f.checkOut.value == "" || f.checkOut.value <= f.checkIn.value) {
-			f.checkOut.value = nextStr;
-		}
-	}
-
+	// 체크아웃 자동 맞춤(체크인 다음 날)과 지난 날 막기는 기간 선택 달력(js/rangePicker.js)이 한다
 	function checkDate(f) {
 		if (f.checkIn.value == "" || f.checkOut.value == "") {
 			alert("체크인과 체크아웃 날짜를 모두 선택하세요.");
@@ -119,4 +114,6 @@
 		return true;
 	}
 </script>
+<script src="<%= ctx %>/js/rangePicker.js?v=4"></script>
+<script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
 <%@ include file="/inc/footer.jsp" %>

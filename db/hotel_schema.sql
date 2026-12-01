@@ -138,6 +138,7 @@ CREATE TABLE `reservation` (
   `checkIn` date NOT NULL,
   `checkOut` date NOT NULL,
   `guests` int(11) NOT NULL,
+  `children` int(11) NOT NULL DEFAULT 0,
   `totalPrice` int(11) NOT NULL,
   `breakfastCount` int(11) NOT NULL DEFAULT 0,
   `breakfastPrice` int(11) NOT NULL DEFAULT 0,

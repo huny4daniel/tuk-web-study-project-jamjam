@@ -52,7 +52,7 @@
 				<tr><th>객실</th><td>${res.roomType} ${res.roomNo}</td></tr>
 				<tr><th>체크인</th><td>${res.checkIn} <span class="muted">15:00 부터</span></td></tr>
 				<tr><th>체크아웃</th><td>${res.checkOut} <span class="muted">11:00 까지</span></td></tr>
-				<tr><th>인원</th><td>${res.guests}명</td></tr>
+				<tr><th>인원</th><td>${res.guests}명<c:if test="${res.children > 0}"> <span class="muted">(성인 ${res.adults}명 · 어린이 ${res.children}명)</span></c:if></td></tr>
 				<c:if test="${res.breakfastCount > 0}">
 					<tr><th>조식</th><td>포함 ${res.breakfastCount}명 · <fmt:formatNumber value="${res.breakfastPrice}" pattern="#,###"/>원 <span class="muted">· 2층 레스토랑 07:00~10:00</span></td></tr>
 				</c:if>

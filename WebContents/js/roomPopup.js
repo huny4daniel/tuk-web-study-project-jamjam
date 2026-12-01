@@ -3,6 +3,8 @@
    카드 목록을 감싼 칸에 data-type-popup 을 붙이면, 그 안의 카드를 눌렀을 때 바로 이동하지 않고 팝업을 띄운다.
      data-type-popup="pay"      : 객실 예약 목록(roomList.jsp) - 팝업의 [예약하기] → 카드 주소(결제 화면)로 이동
      data-type-popup="calendar" : 메인 인기 객실(index.jsp)    - 팝업의 [예약하기] → 팝업 안에 큰 달력 → 날짜 고르고 결제 화면으로
+                                  객실 유형 소개(typeList.jsp) 도 같음 (카드 대신 .tr-link 사진·이름)
+   data-type-calendar 를 붙인 링크(typeList.jsp 의 [예약하기]) : 객실 정보 팝업을 건너뛰고 바로 큰 달력 팝업
    팝업 내용 : room/typeInfo.jsp (객실 정보), room/typeCalendar.jsp (달력) 을 fetch 로 불러와 넣는다.
    ========================================================= */
 (function () {
@@ -16,10 +18,23 @@
 	var lists = document.querySelectorAll("[data-type-popup]");
 	for (var i = 0; i < lists.length; i++) {
 		lists[i].addEventListener("click", function (e) {
-			var a = e.target.closest(".card a");
+			var a = e.target.closest(".card a, a.tr-link");
 			if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
 			e.preventDefault();
 			openTypeInfo(a.href, this.dataset.typePopup);
+		});
+	}
+
+	// [예약하기] 바로가기 (객실 유형 소개 typeList.jsp) : 메인 인기 객실 팝업의 [예약하기] 와 같은 달력 팝업을 바로 연다
+	//   달력의 [‹ 객실 정보] 를 누르면 객실 정보 팝업으로 (메인과 같은 흐름)
+	var calLinks = document.querySelectorAll("[data-type-calendar]");
+	for (var k = 0; k < calLinks.length; k++) {
+		calLinks[k].addEventListener("click", function (e) {
+			if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+			e.preventDefault();
+			modal.classList.add("on");
+			document.body.classList.add("modal-open");
+			openCalendar(this.href, "");
 		});
 	}
 
@@ -181,8 +196,8 @@
 				return;
 			}
 			var nights = Math.round((new Date(f.checkOut.value) - new Date(f.checkIn.value)) / 86400000);
-			var guests = Number(f.guests.value);
-			var extra = guests > data.baseGuests ? (guests - data.baseGuests) * data.extraPrice : 0;
+			var adults = Number(f.guests.value) - Number(f.children.value);   // 어린이는 인원 추가 요금 없음 → 성인 수로
+			var extra = adults > data.baseGuests ? (adults - data.baseGuests) * data.extraPrice : 0;
 			var total = nights * (data.minPrice + extra);
 			box.innerHTML = "<b>" + f.checkIn.value + " ~ " + f.checkOut.value + "</b> · " + nights + "박"
 					+ "<br><span class='muted'>예상 금액 " + total.toLocaleString() + "원부터 (전망·조식에 따라 달라짐)</span>";
@@ -222,6 +237,9 @@
 			draw();
 		};
 		document.getElementById("tcBack").onclick = goBack;
+
+		// 인원 패널 연결 (fetch 로 넣은 HTML 이라 페이지가 열릴 때 연결되지 않았음, js/guestPicker.js)
+		if (window.setupGuestPickers) setupGuestPickers(f);
 
 		// 인원을 바꾸면 그 인원이 묵을 수 있는 방 기준으로 다시 계산 (고른 기간에 방이 없으면 날짜를 다시 고르게)
 		f.guests.onchange = function () {

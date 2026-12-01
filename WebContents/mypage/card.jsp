@@ -54,10 +54,8 @@
 					<td><c:out value="${pc.label}"/></td>
 					<td><c:out value="${pc.cardName}"/></td>
 					<td>
-						<c:choose>
-							<c:when test="${pc.defaultCard}"><b>기본</b></c:when>
-							<c:otherwise><a class="btn btn-small btn-line" href="cardDefault.jsp?cardId=${pc.cardId}">기본으로 지정</a></c:otherwise>
-						</c:choose>
+						<c:if test="${pc.defaultCard}"><b>기본</b></c:if>
+						<c:if test="${not pc.defaultCard}"><a class="btn btn-small btn-line" href="cardDefault.jsp?cardId=${pc.cardId}">기본으로 지정</a></c:if>
 					</td>
 					<td><a class="btn btn-small btn-red" href="cardDelete.jsp?cardId=${pc.cardId}" onclick="return confirm('삭제하시겠습니까?')">삭제</a></td>
 				</tr>

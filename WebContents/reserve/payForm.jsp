@@ -54,7 +54,7 @@
 		viewOptions.add(opt);
 		if (r != null) {
 			viewJs += "\"" + v + "\": { roomId: " + r.getRoomId() + ", price: " + r.getPrice() + ", rate: " + r.getDiscountRate()
-					+ ", sale: " + r.getSalePrice() + ", view: " + r.getViewPrice() + ", extra: " + r.getExtraGuestPrice(guests) + " },\n";
+					+ ", sale: " + r.getSalePrice() + ", view: " + r.getViewPrice() + ", extra: " + r.getExtraGuestPrice(guests - children) + " },\n";
 		}
 	}
 %>
@@ -73,8 +73,11 @@
 <c:set var="payTotal" value="<%= payTotal %>"/>
 <c:set var="breakfastTotal" value="<%= breakfastTotal %>"/>
 <c:set var="breakfastPrice" value="<%= Room.BREAKFAST_PRICE %>"/>
-<c:set var="extraGuests" value="<%= guests - room.getBaseGuests() %>"/>
-<c:set var="stayQuery" value='<%= "checkIn=" + checkIn + "&checkOut=" + checkOut + "&guests=" + guests %>'/>
+<c:set var="extraGuests" value="<%= guests - children - room.getBaseGuests() %>"/>   <%-- 기준 인원을 넘는 성인 수 (어린이는 추가 요금 없음) --%>
+<c:set var="adults" value="<%= guests - children %>"/>
+<c:set var="children" value="<%= children %>"/>
+<c:set var="childBreakfastPrice" value="<%= Room.CHILD_BREAKFAST_PRICE %>"/>
+<c:set var="stayQuery" value='<%= "checkIn=" + checkIn + "&checkOut=" + checkOut + "&guests=" + guests + "&children=" + children %>'/>
 <c:set var="listUrl" value="${pageContext.request.contextPath}/room/roomList.jsp?${stayQuery}"/>
 <c:set var="detailUrl" value="${pageContext.request.contextPath}/room/roomDetail.jsp?roomType=${room.typeParam}&${stayQuery}"/>
 
@@ -89,6 +92,7 @@
 		<input type="hidden" name="checkIn" value="<c:out value='${param.checkIn}'/>">
 		<input type="hidden" name="checkOut" value="<c:out value='${param.checkOut}'/>">
 		<input type="hidden" name="guests" value="<c:out value='${param.guests}'/>">
+		<input type="hidden" name="children" value="${children}">
 		<input type="hidden" name="mcId" value="${coupon.mcId}">
 		<!-- 화면에서 본 결제 금액 : 결제하는 사이 남은 방이 바뀌어 금액이 달라지면 reserve.jsp 에서 막는다 -->
 		<input type="hidden" name="expectTotal" value="${payTotal}">
@@ -112,7 +116,7 @@
 						<div>체크인<b><c:out value="${param.checkIn}"/></b>15:00 부터</div>
 						<div>체크아웃<b><c:out value="${param.checkOut}"/></b>11:00 까지</div>
 						<div>숙박<b>${nights}박</b>&nbsp;</div>
-						<div>인원<b><c:out value="${param.guests}"/>명</b>기준 ${room.baseGuests}명 / 최대 ${room.capacity}명</div>
+						<div>인원<b><c:out value="${param.guests}"/>명</b><c:if test="${children > 0}">성인 ${adults}명 · 어린이 ${children}명<br></c:if>기준 ${room.baseGuests}명 / 최대 ${room.capacity}명</div>
 					</div>
 				</section>
 
@@ -130,7 +134,7 @@
 							<label class="${opt.free == 0 ? 'off' : ''}">
 								<%-- 옵션 이름 뒤 설명(요금 · 남은 객실)은 괄호 안 작은 회색 글씨 --%>
 								<input type="radio" name="viewType" value="${opt.name}" ${opt.checked ? 'checked' : ''} ${opt.free == 0 ? 'disabled' : ''} onclick="drawOptions()"> ${opt.name}
-								<span class="opt-desc">(<c:choose><c:when test="${opt.price == 0}">기본 요금</c:when><c:otherwise>1박 +<fmt:formatNumber value="${opt.price}" pattern="#,###"/>원</c:otherwise></c:choose> · <c:choose><c:when test="${not opt.has}">이 객실 유형에 없음</c:when><c:when test="${opt.free == 0}">남은 객실 없음</c:when><c:otherwise>남은 객실 ${opt.free}실</c:otherwise></c:choose>)</span>
+								<span class="opt-desc">(<c:if test="${opt.price == 0}">기본 요금</c:if><c:if test="${opt.price > 0}">1박 +<fmt:formatNumber value="${opt.price}" pattern="#,###"/>원</c:if> · <c:if test="${not opt.has}">이 객실 유형에 없음</c:if><c:if test="${opt.has and opt.free == 0}">남은 객실 없음</c:if><c:if test="${opt.has and opt.free > 0}">남은 객실 ${opt.free}실</c:if>)</span>
 							</label>
 						</c:forEach>
 					</div>
@@ -142,7 +146,7 @@
 						</label>
 						<label>
 							<input type="radio" name="breakfast" value="1" ${breakfastOn ? 'checked' : ''} onclick="drawOptions()"> 조식 포함
-							<span class="opt-desc">(1인 1박 +<fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원 · 투숙 인원 <c:out value="${param.guests}"/>명 모두)</span>
+							<span class="opt-desc">(1인 1박 +<fmt:formatNumber value="${breakfastPrice}" pattern="#,###"/>원<c:if test="${children > 0}"> · 어린이 +<fmt:formatNumber value="${childBreakfastPrice}" pattern="#,###"/>원</c:if> · 투숙 인원 <c:out value="${param.guests}"/>명 모두)</span>
 						</label>
 					</div>
 				</section>
@@ -256,7 +260,7 @@
 						<c:if test="${coupon != null}">
 							<tr class="minus"><td>쿠폰 할인 (${coupon.discountRate}%)<br><span class="muted"><c:out value="${coupon.couponName}"/></span></td><td id="couponCell">−<fmt:formatNumber value="${couponDiscount}" pattern="#,###"/>원</td></tr>
 						</c:if>
-						<tr id="breakfastSum" style="${breakfastTotal > 0 ? '' : 'display:none;'}"><td id="breakfastLabel">조식 (<c:out value="${param.guests}"/>명 × ${nights}박)</td><td id="breakfastAmount">+<fmt:formatNumber value="${breakfastTotal}" pattern="#,###"/>원</td></tr>
+						<tr id="breakfastSum" style="${breakfastTotal > 0 ? '' : 'display:none;'}"><td id="breakfastLabel">조식 (<c:if test="${children > 0}">성인 ${adults}명 · 어린이 ${children}명</c:if><c:if test="${children == 0}"><c:out value="${param.guests}"/>명</c:if> × ${nights}박)</td><td id="breakfastAmount">+<fmt:formatNumber value="${breakfastTotal}" pattern="#,###"/>원</td></tr>
 						<tr class="total"><td>총 결제 금액</td><td id="payTotalCell"><fmt:formatNumber value="${payTotal}" pattern="#,###"/>원</td></tr>
 					</table>
 
@@ -303,7 +307,7 @@
 	function applyCoupon(mcId) {
 		var f = document.pf;
 		location.href = "payForm.jsp?roomType=" + encodeURIComponent(f.roomType.value)
-				+ "&checkIn=" + f.checkIn.value + "&checkOut=" + f.checkOut.value + "&guests=" + f.guests.value
+				+ "&checkIn=" + f.checkIn.value + "&checkOut=" + f.checkOut.value + "&guests=" + f.guests.value + "&children=" + f.children.value
 				+ "&viewType=" + encodeURIComponent(f.viewType.value) + "&breakfast=" + f.breakfast.value
 				+ "&mcId=" + mcId;
 	}
@@ -362,6 +366,9 @@
 	var BREAKFAST_PRICE = ${breakfastPrice};   // 1인 1박 (Room.BREAKFAST_PRICE)
 	var NIGHTS = ${nights};
 	var GUESTS = <%= guests %>;
+	var CHILDREN = <%= children %>;                        // 그중 어린이 (조식 반값)
+	var ADULTS = GUESTS - CHILDREN;
+	var CHILD_BREAKFAST_PRICE = ${childBreakfastPrice};   // 어린이 1인 1박 (Room.CHILD_BREAKFAST_PRICE)
 	var COUPON_RATE = ${coupon == null ? 0 : coupon.discountRate};
 	var EN = ${sessionScope.LANG == 'en'};   // 영어 화면이면 금액 글자를 영어로 (번역 스크립트는 처음 한 번만 바꾸므로)
 	var VIEW_EN = { "시티뷰": "City view", "파크뷰": "Park view", "오션뷰": "Ocean view" };
@@ -391,7 +398,8 @@
 		var night = v.sale + v.view + v.extra;                 // 1박 요금 (Room.getNightPrice)
 		var roomTotal = night * NIGHTS;
 		var afterCoupon = Math.floor(roomTotal * (100 - COUPON_RATE) / 100);
-		var breakfast = f.breakfast.value == "1" ? GUESTS * BREAKFAST_PRICE * NIGHTS : 0;
+		// 조식 : (성인 x 성인 요금 + 어린이 x 반값) x 박 수 (Room.breakfastPerNight)
+		var breakfast = f.breakfast.value == "1" ? (ADULTS * BREAKFAST_PRICE + CHILDREN * CHILD_BREAKFAST_PRICE) * NIGHTS : 0;
 		var total = afterCoupon + breakfast;
 
 		document.getElementById("roomPhoto").src = "<%= ctx %>/room/photo.jsp?roomId=" + v.roomId;
@@ -405,7 +413,12 @@
 		setText("roomTotalCell", won(roomTotal));
 		setText("couponCell", "−" + won(roomTotal - afterCoupon));
 		show("breakfastSum", breakfast > 0);
-		setText("breakfastLabel", EN ? "Breakfast (" + GUESTS + " × " + NIGHTS + " night(s))" : "조식 (" + GUESTS + "명 × " + NIGHTS + "박)");
+		if (CHILDREN > 0) {
+			setText("breakfastLabel", EN ? "Breakfast (" + ADULTS + " adult(s) · " + CHILDREN + " child(ren) × " + NIGHTS + " night(s))"
+					: "조식 (성인 " + ADULTS + "명 · 어린이 " + CHILDREN + "명 × " + NIGHTS + "박)");
+		} else {
+			setText("breakfastLabel", EN ? "Breakfast (" + GUESTS + " × " + NIGHTS + " night(s))" : "조식 (" + GUESTS + "명 × " + NIGHTS + "박)");
+		}
 		setText("breakfastAmount", "+" + won(breakfast));
 		setText("payTotalCell", won(total));
 		document.getElementById("payBtn").value = EN ? "Pay " + won(total) : won(total) + " 결제하기";
