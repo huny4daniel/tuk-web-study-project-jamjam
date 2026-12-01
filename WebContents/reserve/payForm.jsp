@@ -35,17 +35,21 @@
 	}
 
 	// ★ 전망 옵션 목록 : 시티뷰 / 파크뷰 / 오션뷰 마다 이 유형에 있는지, 빈 방이 몇 개인지, 1박 추가 요금
-	//   이 유형에 없는 전망이나 빈 방이 없는 전망은 고를 수 없게(disabled) 보여준다
+	//   이 유형에 없는 전망은 빼고, 빈 방이 없는 전망은 고를 수 없게(disabled) 보여준다
 	//   viewJs : 고를 수 있는 전망마다 금액 계산에 필요한 값 (자바스크립트 객체 글자)
 	List<Map<String, Object>> viewOptions = new ArrayList<Map<String, Object>>();
 	String viewJs = "";
 	for (String v : Room.VIEW_TYPES) {
+		// 이 유형에 아예 없는 전망은 보여주지 않는다 (있는데 다 찬 전망은 '남은 객실 없음'으로 보여줌)
+		if (!type.hasView(v)) {
+			continue;
+		}
 		Map<String, Object> opt = new HashMap<String, Object>();
 		Room r = type.freeRoomOf(v);
 		opt.put("name", v);
 		opt.put("has", type.hasView(v));
 		opt.put("free", type.freeCountOf(v));
-		opt.put("price", Room.viewPrice(v));
+		opt.put("price", room.viewPriceOf(v));   // 전망이 하나뿐인 유형은 0원
 		opt.put("checked", v.equals(viewType));
 		viewOptions.add(opt);
 		if (r != null) {
@@ -117,10 +121,11 @@
 				<section class="group">
 					<div class="group-head">
 						<h3>객실 옵션</h3>
-						<span class="desc">옵션에 따라 요금이 달라집니다. 객실 유형에 없거나 남은 방이 없는 옵션은 선택할 수 없습니다.</span>
+						<span class="desc">옵션에 따라 요금이 달라집니다. 남은 방이 없는 옵션은 선택할 수 없습니다.</span>
 					</div>
 					<h4 class="sub-title">전망</h4>
-					<div class="pay-methods option-pick">
+					<%-- view-pick : 전망이 1~2개여도 3칸 기준 크기로 고정 --%>
+					<div class="pay-methods option-pick view-pick">
 						<c:forEach var="opt" items="${viewOptions}">
 							<label class="${opt.free == 0 ? 'off' : ''}">
 								<%-- 옵션 이름 뒤 설명(요금 · 남은 객실)은 괄호 안 작은 회색 글씨 --%>
@@ -158,8 +163,10 @@
 						</c:forEach>
 						<button type="button" data-name="" data-phone="" onclick="pickGuest(this)">직접 입력</button>
 					</div>
-					<p><label>투숙객 이름</label><input type="text" name="guestName" maxlength="50" value="<c:out value='${member.name}'/>"></p>
-					<p><label>투숙객 연락처</label><input type="text" name="guestPhone" maxlength="20" value="<c:out value='${member.phone}'/>"></p>
+					<div class="short-fields">
+						<p class="f-name"><label>투숙객 이름</label><input type="text" name="guestName" maxlength="50" value="<c:out value='${member.name}'/>"></p>
+						<p class="f-phone"><label>투숙객 연락처</label><input type="text" name="guestPhone" maxlength="20" value="<c:out value='${member.phone}'/>"></p>
+					</div>
 					<p id="saveGuestRow" style="display:none;"><label><input type="checkbox" name="saveGuest" value="1"> 이 투숙객을 마이페이지에 저장해서 다음에도 불러오기</label></p>
 					<p class="muted">투숙객 목록은 <a href="<%= ctx %>/mypage/guest.jsp"><b>마이페이지 &gt; 투숙객</b></a>에서 관리합니다.</p>
 

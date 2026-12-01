@@ -17,7 +17,9 @@ public class RoomDao {
 	// 사진(photo)은 크기가 커서 목록에서는 빼고 가져온다. 사진은 selectPhoto() 로 따로.
 	private static final String COLUMNS =
 			"roomId, roomType, roomNo, roomSize, price, discountRate, capacity, baseGuests, extraPrice, bedCount,"
-			+ " viewType, amenities, description, avgRating, reviewCount, resCount";
+			+ " viewType, amenities, description, avgRating, reviewCount, resCount,"
+			// 같은 유형에 전망이 한 종류뿐인가? (그런 유형은 전망 추가 요금을 받지 않음, Room.getViewPrice)
+			+ " (select count(distinct r2.viewType) from room r2 where r2.roomType = room.roomType) = 1 as singleView";
 
 	// 호실 번호 오름차순 : '1001호' 가 '201호' 보다 앞에 오지 않도록 글자 수가 짧은 것(층이 낮은 것)부터
 	private static final String ORDER_BY_ROOM_NO = " order by length(roomNo), roomNo";
@@ -41,6 +43,7 @@ public class RoomDao {
 		room.setAvgRating(rs.getDouble("avgRating"));
 		room.setReviewCount(rs.getInt("reviewCount"));
 		room.setResCount(rs.getInt("resCount"));
+		room.setSingleView(rs.getBoolean("singleView"));
 		return room;
 	}
 

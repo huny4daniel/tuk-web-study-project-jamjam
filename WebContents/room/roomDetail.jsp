@@ -41,7 +41,7 @@
 	// 이 유형의 전망별 1박 요금 (할인가 + 전망 추가 요금)
 	List<String[]> viewPrices = new ArrayList<String[]>();
 	for (String v : type.getViews()) {
-		viewPrices.add(new String[] { v, String.format("%,d", room.getSalePrice() + Room.viewPrice(v)) });
+		viewPrices.add(new String[] { v, String.format("%,d", room.getSalePrice() + room.viewPriceOf(v)) });
 	}
 %>
 <c:set var="type" value="<%= type %>"/>
@@ -52,6 +52,16 @@
 <c:set var="bookedList" value="<%= bookedList %>"/>
 <c:set var="viewPrices" value="<%= viewPrices %>"/>
 <c:set var="breakfastPrice" value="<%= Room.BREAKFAST_PRICE %>"/>
+<%
+	// 인원 선택 칸의 처음 값 (목록에서 가져온 인원, 없거나 잘못되면 1명)
+	int selGuests = 1;
+	try {
+		selGuests = Integer.parseInt(request.getParameter("guests"));
+	} catch (Exception e) {
+		// 기본 1명
+	}
+%>
+<c:set var="selGuests" value="<%= selGuests %>"/>
 
 <div class="container">
 	<p><a class="muted" href="javascript:history.back()">← 이전 화면으로</a></p>
@@ -138,8 +148,13 @@
 						<p><label>체크인</label><input type="date" name="checkIn" value="<c:out value='${param.checkIn}'/>" onchange="calc(); drawCalendar();"></p>
 						<p><label>체크아웃</label><input type="date" name="checkOut" value="<c:out value='${param.checkOut}'/>" onchange="calc(); drawCalendar();"></p>
 					</div>
-					<p><label>인원 (최대 ${room.capacity}명)</label>
-						<input type="number" name="guests" min="1" max="${room.capacity}" value="${empty param.guests ? 1 : param.guests}" onchange="calc()">
+					<p><label>인원 (이 객실 최대 ${room.capacity}명)</label>
+						<%-- 인원 선택은 모든 화면에서 1 ~ 5명 (객실 최대 인원 검사는 checkForm) --%>
+						<select name="guests" onchange="calc()">
+							<c:forEach var="n" begin="1" end="5">
+								<option value="${n}" ${n == selGuests ? 'selected' : ''}>성인 ${n}명</option>
+							</c:forEach>
+						</select>
 					</p>
 					<div class="estimate" id="estimate">날짜를 선택하면 예상 금액이 표시됩니다.</div>
 					<% if (loginId == null) { %>

@@ -32,6 +32,7 @@ public class Room {
 	private double avgRating;
 	private int reviewCount;
 	private int resCount;
+	private boolean singleView;  // 이 객실 유형에 전망이 한 종류뿐인가? (그러면 전망 추가 요금 없음)
 
 	public int getRoomId() {
 		return roomId;
@@ -170,7 +171,20 @@ public class Room {
 
 	// 이 객실 전망의 1박 추가 요금 (JSP 에서 ${room.viewPrice})
 	public int getViewPrice() {
-		return viewPrice(viewType);
+		return viewPriceOf(viewType);
+	}
+
+	public boolean isSingleView() {
+		return singleView;
+	}
+	public void setSingleView(boolean singleView) {
+		this.singleView = singleView;
+	}
+
+	// 이 객실 유형에서 그 전망을 고를 때의 1박 추가 요금
+	//   전망이 한 종류뿐인 유형(예 : 오션뷰만 있는 스위트)은 고를 전망이 없으므로 추가 요금 0원
+	public int viewPriceOf(String view) {
+		return singleView ? 0 : viewPrice(view);
 	}
 
 	// 전망 요금까지 더한 1박 가격 (인원 추가 요금 제외) : 목록·추천에 "1박 OO원~" 으로 보여주는 값

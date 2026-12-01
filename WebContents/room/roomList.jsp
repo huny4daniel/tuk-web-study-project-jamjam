@@ -4,7 +4,8 @@
 <%--
 	객실 예약 ② 객실 유형 고르기 (메인에서 날짜·인원 검색 → 여기 → 결제 화면)
 	호실 하나하나가 아니라 객실 유형별로 보여준다. 필터·정렬 없이 날짜와 인원만으로 찾는다.
-	유형을 누르면 결제 화면으로 가고, 거기서 전망·조식 옵션을 고르면 남은 방이 자동 배정된다.
+	유형을 누르면 팝업(room/typeInfo.jsp)으로 전망별 사진·편의시설·리뷰를 보여주고,
+	팝업의 [예약하기]를 누르면 결제 화면으로 가고, 거기서 전망·조식 옵션을 고르면 남은 방이 자동 배정된다.
 	날짜·인원이 없거나 잘못 들어오면 오늘 ~ 내일, 2명으로 보여준다.
 --%>
 <%
@@ -26,7 +27,7 @@
 		// 기본 2명
 	}
 	if (guests < 1) guests = 1;
-	if (guests > 10) guests = 10;
+	if (guests > 5) guests = 5;   // 인원 선택은 모든 화면에서 최대 5명
 
 	String checkIn = inDate.toString();
 	String checkOut = outDate.toString();
@@ -64,7 +65,7 @@
 		<div class="field"><label for="checkOut">체크아웃</label><input type="date" id="checkOut" name="checkOut" value="${checkOut}" min="<%= today.plusDays(1) %>"></div>
 		<div class="field"><label for="guests">인원</label>
 			<select id="guests" name="guests">
-				<c:forEach var="n" begin="1" end="10">
+				<c:forEach var="n" begin="1" end="5">
 					<option value="${n}" ${n == guests ? 'selected' : ''}>성인 ${n}명</option>
 				</c:forEach>
 			</select>
@@ -80,7 +81,8 @@
 		<div class="empty">${guests}명이 묵을 수 있는 객실이 없습니다. 인원을 바꿔 보세요.</div>
 	</c:if>
 
-	<div class="cards">
+	<%-- 카드를 누르면 바로 이동하지 않고 아래 팝업에 객실 정보를 띄운다 (팝업의 [예약하기] → 카드 주소로 이동) --%>
+	<div class="cards" data-type-popup="pay">
 		<c:forEach var="type" items="${typeList}">
 			<%-- 남은 방이 있으면 결제 화면으로, 다 찼으면 객실 상세(예약 달력)로 --%>
 			<c:set var="cardHref" value="${pageContext.request.contextPath}${type.soldOut ? '/room/roomDetail.jsp' : '/reserve/payForm.jsp'}?roomType=${type.room.typeParam}&checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}"/>
@@ -89,6 +91,8 @@
 		</c:forEach>
 	</div>
 </div>
+
+<%@ include file="/inc/typeModal.jsp" %>
 
 <script>
 	// 체크인을 바꿨을 때 체크아웃이 같은 날이거나 더 빠르면 체크인 다음 날로 맞춰 준다

@@ -31,7 +31,10 @@
 	String checkIn = request.getParameter("checkIn") == null ? "" : request.getParameter("checkIn");
 	String checkOut = request.getParameter("checkOut") == null ? "" : request.getParameter("checkOut");
 	String viewType = request.getParameter("viewType");
-	boolean breakfastOn = "1".equals(request.getParameter("breakfast"));
+	// 팝업에서 보고 있던 전망 (결제 화면 처음 열 때 기본 선택값으로만 씀, 그 전망에 빈 방이 없으면 무시)
+	String prefView = request.getParameter("prefView");
+	// 조식은 기본이 '포함' : breakfast=0 을 보냈을 때만 미포함
+	boolean breakfastOn = !"0".equals(request.getParameter("breakfast"));
 	String mcIdStr = request.getParameter("mcId");
 	int guests = 0, mcId = 0;
 
@@ -68,6 +71,9 @@
 				checkError = "선택한 기간에 남은 " + roomType + " 객실이 없습니다. 다른 날짜나 객실 유형을 선택해 주세요.";
 			} else {
 				// ③ 전망 옵션 → 객실 자동 배정 (그 전망에 빈 방이 없으면 고를 수 없음)
+				if ((viewType == null || viewType.equals("")) && prefView != null && type.freeRoomOf(prefView) != null) {
+					viewType = prefView;
+				}
 				if (viewType == null || viewType.equals("")) {
 					viewType = type.getFirstFreeView();
 				}

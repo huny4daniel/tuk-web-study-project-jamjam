@@ -28,10 +28,11 @@
 		</div>
 	</div>
 
-	<!-- 검색 버튼을 누르면 객실 목록 페이지로 날짜/인원이 전달된다 (GET 방식) -->
-	<form class="search-bar" action="<%= ctx %>/room/roomList.jsp" method="get" onsubmit="return checkDate(this)">
-		<div class="field"><label for="checkIn">체크인</label><input type="date" id="checkIn" name="checkIn" value="<%= today %>" min="<%= today %>" onchange="fixCheckOut(this.form)"></div>
-		<div class="field"><label for="checkOut">체크아웃</label><input type="date" id="checkOut" name="checkOut" value="<%= tomorrow %>" min="<%= tomorrow %>"></div>
+	<!-- 검색 버튼을 누르면 객실 목록 페이지로 날짜/인원이 전달된다 (GET 방식)
+	     체크인·체크아웃 칸을 누르면 기간 선택 달력(js/rangePicker.js)이 열린다. 칸은 readonly(숫자 입력 불가), 실제 값은 hidden 칸 -->
+	<form class="search-bar" action="<%= ctx %>/room/roomList.jsp" method="get" onsubmit="return checkDate(this)" data-range-picker data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}">
+		<div class="field"><label for="checkInText">체크인</label><input type="text" id="checkInText" class="rp-in" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkIn" value="<%= today %>"></div>
+		<div class="field"><label for="checkOutText">체크아웃</label><input type="text" id="checkOutText" class="rp-out" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkOut" value="<%= tomorrow %>"></div>
 		<div class="field"><label for="guests">인원</label>
 			<select id="guests" name="guests">
 				<option value="1">성인 1명</option>
@@ -42,6 +43,7 @@
 			</select>
 		</div>
 		<input type="submit" class="btn btn-gold" value="객실 검색">
+		<div class="range-picker" hidden></div>
 	</form>
 </section>
 
@@ -66,8 +68,9 @@
 			<div><span class="eyebrow">BEST</span><h2>지금 가장 인기 있는 객실</h2></div>
 			<a href="<%= ctx %>/room/roomList.jsp">전체 객실 보기 →</a>
 		</div>
-		<div class="cards">
-			<%-- 인기 객실 : 호실이 아니라 객실 유형 카드. 누르면 그 유형의 상세 화면으로 --%>
+		<%-- 인기 객실 : 호실이 아니라 객실 유형 카드. 누르면 객실 정보 팝업 → [예약하기] → 팝업 안 달력에서 날짜 선택 → 결제 화면
+		     (카드 주소는 객실 상세 : 새 탭으로 열 때만 씀) --%>
+		<div class="cards" data-type-popup="calendar">
 			<c:forEach var="type" items="${popularList}">
 				<c:set var="cardHref" value="${pageContext.request.contextPath}/room/roomDetail.jsp?roomType=${type.room.typeParam}"/>
 				<c:set var="cardNote" value="${type.totalCount}실 운영 · 리뷰 ${type.reviewCount}개"/>
@@ -80,7 +83,6 @@
 	<section class="section">
 		<div class="section-head">
 			<div><span class="eyebrow">VIEW GUIDE</span><h2>창밖 풍경으로 고르는 객실</h2></div>
-			<a href="<%= ctx %>/room/roomList.jsp">전체 객실 보기 →</a>
 		</div>
 		<div class="views">
 			<div class="view-item">
@@ -132,19 +134,10 @@
 	</section>
 </div>
 
-<script>
-	// 체크인을 바꿨을 때 체크아웃이 같은 날이거나 더 빠르면 체크인 다음 날로 맞춰 준다
-	function fixCheckOut(f) {
-		if (f.checkIn.value == "") return;
-		var next = new Date(f.checkIn.value);
-		next.setDate(next.getDate() + 1);
-		var nextStr = next.toISOString().substring(0, 10);   // 'yyyy-MM-dd'
-		f.checkOut.min = nextStr;
-		if (f.checkOut.value == "" || f.checkOut.value <= f.checkIn.value) {
-			f.checkOut.value = nextStr;
-		}
-	}
+<%@ include file="/inc/typeModal.jsp" %>
 
+<script src="<%= ctx %>/js/rangePicker.js?v=2"></script>
+<script>
 	// 체크인/체크아웃 둘 중 하나만 넣었거나 순서가 거꾸로면 막기
 	function checkDate(f) {
 		if ((f.checkIn.value == "") != (f.checkOut.value == "")) {

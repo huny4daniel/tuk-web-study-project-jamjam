@@ -110,7 +110,7 @@ public class RoomType {
 		}
 		if (min == Integer.MAX_VALUE) {
 			for (String v : getViews()) {
-				min = Math.min(min, room.getSalePrice() + Room.viewPrice(v));
+				min = Math.min(min, room.getSalePrice() + room.viewPriceOf(v));
 			}
 		}
 		return min;
