@@ -1,10 +1,38 @@
 package my.model;
 
 // 회원이 등록해 둔 결제수단 (pay_card 테이블 한 줄)
-// ※ 모의 결제라서 카드번호 전체, 유효기간, CVC 는 받지도 저장하지도 않는다 (끝 4자리만)
+// ※ 카드번호 전체, 유효기간, CVC 는 받지도 저장하지도 않는다 (끝 4자리만)
+//   실제 카드 정보는 결제할 때 토스페이먼츠 결제창에서 입력한다 (간편결제 = 등록한 카드의 카드사 결제창을 바로 연다)
 public class PayCard {
 	// 등록할 수 있는 카드사 (결제 화면 payForm.jsp 의 카드사 목록과 같게 유지)
 	public static final String[] COMPANIES = { "신한카드", "국민카드", "삼성카드", "현대카드", "롯데카드", "하나카드", "우리카드", "BC카드" };
+
+	// 토스페이먼츠 카드사 코드 (COMPANIES 와 같은 순서) : 간편결제 때 이 코드로 그 카드사 결제창을 바로 연다
+	//   신한 41, 국민 11, 삼성 51, 현대 61, 롯데 71, 하나 21, 우리 33, BC 31 (docs.tosspayments.com/codes/org-codes)
+	public static final String[] TOSS_CODES = { "41", "11", "51", "61", "71", "21", "33", "31" };
+
+	// 카드사 이름 → 토스페이먼츠 카드사 코드 (모르는 카드사면 null)
+	public static String tossCodeOf(String company) {
+		for (int i = 0; i < COMPANIES.length; i++) {
+			if (COMPANIES[i].equals(company)) {
+				return TOSS_CODES[i];
+			}
+		}
+		return null;
+	}
+
+	// 토스페이먼츠 카드사 코드 → 카드사 이름 (승인 결과의 발급사 코드를 글자로, 모르는 코드면 "카드")
+	public static String companyOfTossCode(String code) {
+		for (int i = 0; i < TOSS_CODES.length; i++) {
+			if (TOSS_CODES[i].equals(code)) {
+				return COMPANIES[i];
+			}
+		}
+		if ("W1".equals(code)) {
+			return "우리카드";   // 우리카드(우리 매입)는 응답에만 나오는 코드
+		}
+		return "카드";
+	}
 
 	// 카드 번호 끝 4자리가 맞나? (정확히 4글자이고 모두 숫자)
 	//   한 글자씩 꺼내서 '0' ~ '9' 사이인지 본다 (정규식 대신 반복문)

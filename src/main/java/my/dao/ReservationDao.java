@@ -4,6 +4,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import my.model.Guest;
 import my.model.Reservation;
 import my.util.JdbcUtil;
 
@@ -65,6 +66,30 @@ public class ReservationDao {
 		} finally {
 			JdbcUtil.close(pstmt);
 		}
+	}
+
+	// ★ 예약 저장 한 번에 : 예약 저장 → 객실 예약 수 +1 → 쿠폰 사용 표시 → (원하면) 투숙객 저장. 새 예약 번호를 돌려준다
+	//   계좌이체(reserve/reserve.jsp) 와 카드 결제 승인 후(my.pg.PaymentServlet) 에서 같이 쓴다
+	//   mcId : 쓴 쿠폰함 쿠폰 번호 (안 썼으면 0) / saveGuest : [이 투숙객 저장] 을 체크했나
+	public int book(Connection conn, Reservation res, int mcId, boolean saveGuest) throws SQLException {
+		insert(conn, res);
+		new RoomDao().updateResCount(conn, res.getRoomId(), 1);   // 객실 예약 수 +1 (인기순 정렬용)
+		int newResId = selectLatestByUser(conn, res.getUserId()).getResId();   // 방금 저장한 예약 번호
+		if (mcId != 0) {
+			new MemberCouponDao().markUsed(conn, mcId, newResId);   // 쿠폰함의 쿠폰을 사용 완료로
+		}
+		// 마이페이지 투숙객 목록에 추가 (이미 있거나 10명이 차면 건너뜀)
+		GuestDao guestDao = new GuestDao();
+		if (saveGuest && !guestDao.exists(conn, res.getUserId(), res.getGuestName(), res.getGuestPhone())
+				&& guestDao.selectByUser(conn, res.getUserId()).size() < 10) {
+			Guest guest = new Guest();
+			guest.setUserId(res.getUserId());
+			guest.setName(res.getGuestName());
+			guest.setPhone(res.getGuestPhone());
+			guest.setRelation("기타");
+			guestDao.insert(conn, guest);
+		}
+		return newResId;
 	}
 
 	// ★ 중복 예약 방지 : 같은 객실에 기간이 겹치는 '예약완료' 건이 몇 개인지

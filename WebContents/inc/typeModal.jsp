@@ -10,4 +10,4 @@
 		<div id="typeModalBody"></div>
 	</div>
 </div>
-<script src="${pageContext.request.contextPath}/js/roomPopup.js?v=5"></script>
+<script src="${pageContext.request.contextPath}/js/roomPopup.js?v=6"></script>

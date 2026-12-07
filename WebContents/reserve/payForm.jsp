@@ -8,7 +8,8 @@
 	검사, 객실 배정, 금액 계산은 inc/reserveCheck.jsp 에서 하고, 여기서는 결과를 보여주기만 한다.
 	객실 옵션(전망, 조식)을 바꾸면 오른쪽 금액 표를 화면에서 바로 다시 계산한다 (실제 금액은 서버에서 다시 계산해서 비교).
 	쿠폰은 쿠폰함(디지털 쿠폰)에서 고른다 : 고르면 같은 주소에 mcId 를 붙여서 다시 여는 방식 (GET) → 금액은 서버에서 다시 계산
-	※ 실제 결제사(PG) 연동이 없는 모의 결제 : 카드번호는 화면에서만 확인하고 끝 4자리만 서버로 보낸다.
+	결제 방법 : 일반결제(토스페이먼츠 카드 결제창) / 간편결제(마이페이지에 등록한 카드의 카드사 결제창을 바로 염) / 계좌이체
+	  카드 정보는 이 화면에서 받지 않고 토스페이먼츠 결제창에서 입력한다 (reserve.jsp → pg/checkout.jsp → my.pg.PaymentServlet)
 --%>
 <%
 	if (checkError != null) {
@@ -189,44 +190,47 @@
 
 				<section class="group">
 					<div class="group-head"><h3>결제 방법</h3></div>
+					<%-- 카드 정보(카드사, 번호, 할부)는 이 화면에서 받지 않는다 : [결제하기] 를 누르면 토스페이먼츠 결제창에서 입력 (pg/checkout.jsp) --%>
 					<div class="pay-methods">
-						<label><input type="radio" name="payMethod" value="카드결제" checked onclick="showPay()"> 카드결제</label>
+						<label><input type="radio" name="payMethod" value="일반결제" checked onclick="showPay()"> 일반결제</label>
+						<label><input type="radio" name="payMethod" value="간편결제" onclick="showPay()"> 간편결제</label>
 						<label><input type="radio" name="payMethod" value="계좌이체" onclick="showPay()"> 계좌이체</label>
 					</div>
-					<div class="pay-detail" id="pay-카드결제">
-						<!-- 등록 카드 : 고르면 카드사·카드 번호 칸은 숨긴다. [다른 카드]면 cardId 가 비고 카드사와 번호를 직접 넣는다. 별칭은 () 안에 (따로 안 정했으면 생략) -->
-						<c:if test="${not empty cardList}">
-							<p>
-								<label>등록 카드</label>
-								<select name="cardId" onchange="showCard()">
-									<c:forEach var="pc" items="${cardList}">
-										<option value="${pc.cardId}"><c:out value="${pc.label}"/><c:if test="${pc.cardName != pc.cardCompany}"> (<c:out value="${pc.cardName}"/>)</c:if></option>
+					<div class="pay-detail" id="pay-일반결제">
+						<p>[결제하기] 를 누르면 카드 결제창이 열립니다. 카드사 선택, 카드 정보 입력, 할부는 결제창에서 진행합니다.</p>
+						<p class="muted">※ 토스페이먼츠 테스트 결제입니다. 실제로 돈이 빠져나가지 않습니다.</p>
+					</div>
+					<div class="pay-detail" id="pay-간편결제" style="display:none;">
+						<!-- 마이페이지에 등록한 카드 : 한 장씩 넘겨 보는 카드 칸 (가운데 카드가 결제할 카드, 앞뒤 카드는 절반만 보임)
+						     ‹ › 버튼, 옆 카드 누르기, 밀어서 넘기기, 키보드 ← → 로 넘긴다. 기본 카드가 맨 앞, 처음부터 선택됨
+						     맨 끝 [카드 등록] 은 마이페이지 결제수단으로 (등록하면 이 화면으로 돌아옴). 고른 카드의 카드사 결제창을 바로 연다 -->
+						<div class="card-carousel">
+							<div class="cc-view" id="cardView">
+								<div class="cc-track" id="cardTrack">
+									<c:forEach var="pc" items="${cardList}" varStatus="st">
+										<label class="pay-card">
+											<input type="radio" name="cardId" value="${pc.cardId}" ${st.first ? 'checked' : ''}>
+											<span class="pc-company"><c:out value="${pc.cardCompany}"/></span>
+											<span class="pc-no">**** <c:out value="${pc.last4}"/></span>
+											<span class="pc-name"><c:if test="${pc.cardName != pc.cardCompany}"><c:out value="${pc.cardName}"/></c:if><c:if test="${pc.defaultCard}"> 기본</c:if></span>
+										</label>
 									</c:forEach>
-									<option value="">다른 카드</option>
-								</select>
-							</p>
+									<a class="pay-card pay-card-add" href="#">
+										<span class="pc-plus">+</span>
+										<span>카드 등록</span>
+									</a>
+								</div>
+							</div>
+							<div class="cc-nav">
+								<button type="button" class="cc-prev" id="cardPrev" title="이전 카드">‹</button>
+								<span class="cc-dots" id="cardDots"></span>
+								<button type="button" class="cc-next" id="cardNext" title="다음 카드">›</button>
+							</div>
+						</div>
+						<c:if test="${empty cardList}">
+							<p class="muted">등록한 카드가 없습니다. [카드 등록] 을 눌러 카드를 등록하면 간편결제를 쓸 수 있습니다.</p>
 						</c:if>
-						<p id="cardCompanyRow">
-							<label>카드사</label>
-							<select name="cardCompany">
-								<option>신한카드</option><option>국민카드</option><option>삼성카드</option>
-								<option>현대카드</option><option>롯데카드</option><option>하나카드</option><option>우리카드</option><option>BC카드</option>
-							</select>
-						</p>
-						<!-- 카드 번호 칸은 name 이 없어서 서버로 가지 않는다. 끝 4자리만 newLast4 에 담아 보낸다 -->
-						<p id="cardNoRow">
-							<label>카드 번호</label>
-							<input type="text" id="cardNo" maxlength="19" placeholder="0000-0000-0000-0000" inputmode="numeric" autocomplete="off" oninput="formatCardNo(this)">
-							<input type="hidden" name="newLast4">
-						</p>
-						<p>
-							<label>할부</label>
-							<select name="installment">
-								<option>일시불</option><option>2개월</option><option>3개월</option><option>6개월</option>
-							</select>
-						</p>
-						<p class="muted"><a href="<%= ctx %>/mypage/card.jsp"><b>마이페이지 &gt; 결제수단</b></a></p>
-						<p class="muted">※ 수업용 모의 결제입니다. 실제 카드 결제는 이루어지지 않습니다.</p>
+						<p class="muted">※ 고른 카드의 카드사 결제창이 바로 열립니다. (토스페이먼츠 테스트 결제)</p>
 					</div>
 					<div class="pay-detail" id="pay-계좌이체" style="display:none;">
 						<p>입금 계좌 : <b>잠잠은행 000-0000-0000</b> (예금주 호텔잠잠)</p>
@@ -290,27 +294,111 @@
 		}
 	}
 
-	// 등록 카드를 골랐으면 카드사·카드 번호 칸을 숨긴다 (등록 카드가 없으면 cardId 칸 자체가 없음)
-	function showCard() {
-		var sel = document.pf.cardId;
-		var show = (sel && sel.value != "") ? "none" : "";
-		document.getElementById("cardCompanyRow").style.display = show;
-		document.getElementById("cardNoRow").style.display = show;
-	}
-
-	// 카드 번호 : 숫자만 남기고 4자리마다 - 를 넣는다
-	function formatCardNo(box) {
-		box.value = box.value.replace(/[^0-9]/g, "").substring(0, 16).replace(/(\d{4})(?=\d)/g, "$1-");
+	// 지금 고른 객실·옵션으로 이 화면을 다시 열 주소의 ? 뒤 부분 (쿠폰 mcId 는 따로 붙임)
+	function payFormQuery() {
+		var f = document.pf;
+		return "roomType=" + encodeURIComponent(f.roomType.value)
+				+ "&checkIn=" + f.checkIn.value + "&checkOut=" + f.checkOut.value + "&guests=" + f.guests.value + "&children=" + f.children.value
+				+ "&viewType=" + encodeURIComponent(f.viewType.value) + "&breakfast=" + f.breakfast.value;
 	}
 
 	// 고른 쿠폰 번호(mcId)를 붙여서 이 화면을 다시 연다 (금액은 서버에서 다시 계산, 고른 옵션도 유지)
 	function applyCoupon(mcId) {
-		var f = document.pf;
-		location.href = "payForm.jsp?roomType=" + encodeURIComponent(f.roomType.value)
-				+ "&checkIn=" + f.checkIn.value + "&checkOut=" + f.checkOut.value + "&guests=" + f.guests.value + "&children=" + f.children.value
-				+ "&viewType=" + encodeURIComponent(f.viewType.value) + "&breakfast=" + f.breakfast.value
-				+ "&mcId=" + mcId;
+		location.href = "payForm.jsp?" + payFormQuery() + "&mcId=" + mcId;
 	}
+
+	// 간편결제 [카드 등록] : 마이페이지 결제수단으로 가서, 등록하면 지금 고른 옵션·쿠폰 그대로 이 화면으로 돌아온다
+	function goCardRegister() {
+		var back = payFormQuery() + (document.pf.mcId.value != "" ? "&mcId=" + document.pf.mcId.value : "");
+		location.href = "<%= ctx %>/mypage/card.jsp?back=" + encodeURIComponent(back);
+		return false;
+	}
+
+	// ===== 간편결제 카드 넘기기 (네이버페이처럼 한 장씩) =====
+	//   가운데 카드 = 결제할 카드 (그 카드의 라디오를 체크). [카드 등록] 이 가운데면 아무 카드도 체크하지 않는다
+	//   카드 폭 200px + 간격 14px : 줄(track)의 왼쪽 위치를 "보이는 칸 가운데 - (카드 반 폭 + 앞 카드들 폭)" 으로 옮긴다 (CSS 와 같은 값)
+	var CARD_W = 200, CARD_GAP = 14;
+	var cardIndex = 0;     // 지금 가운데 있는 카드 번호
+	var cardSwiped = false; // 방금 밀어서 넘겼으면 그 클릭은 무시
+
+	function cardSlides() {
+		return document.querySelectorAll("#cardTrack .pay-card");
+	}
+	function showCardSlide(i) {
+		var list = cardSlides();
+		if (i < 0) i = 0;
+		if (i > list.length - 1) i = list.length - 1;
+		cardIndex = i;
+		document.getElementById("cardTrack").style.left = "calc(50% - " + (CARD_W / 2 + i * (CARD_W + CARD_GAP)) + "px)";
+		var dots = "";
+		for (var k = 0; k < list.length; k++) {
+			list[k].classList.toggle("on", k == i);
+			list[k].classList.toggle("side", k == i - 1 || k == i + 1);
+			var radio = list[k].querySelector("input");
+			if (radio) radio.checked = (k == i);
+			dots += '<button type="button" class="' + (k == i ? "on" : "") + '" data-i="' + k + '" aria-label="' + (k + 1) + '"></button>';
+		}
+		document.getElementById("cardDots").innerHTML = dots;
+		document.getElementById("cardPrev").disabled = (i == 0);
+		document.getElementById("cardNext").disabled = (i == list.length - 1);
+	}
+	function slideIndexOf(el) {
+		var list = cardSlides();
+		for (var k = 0; k < list.length; k++) {
+			if (list[k] == el) return k;
+		}
+		return -1;
+	}
+
+	(function () {
+		var view = document.getElementById("cardView");
+		var track = document.getElementById("cardTrack");
+		document.getElementById("cardPrev").onclick = function () { showCardSlide(cardIndex - 1); };
+		document.getElementById("cardNext").onclick = function () { showCardSlide(cardIndex + 1); };
+		document.getElementById("cardDots").onclick = function (e) {
+			var b = e.target.closest("button");
+			if (b) showCardSlide(Number(b.dataset.i));
+		};
+
+		// 카드 누르기 : 옆 카드면 가운데로 넘기고, 가운데 [카드 등록] 이면 등록 화면으로
+		track.addEventListener("click", function (e) {
+			var slide = e.target.closest(".pay-card");
+			if (!slide) return;
+			if (cardSwiped) {
+				e.preventDefault();
+				cardSwiped = false;
+				return;
+			}
+			var i = slideIndexOf(slide);
+			if (i != cardIndex) {
+				e.preventDefault();
+				showCardSlide(i);
+			} else if (slide.classList.contains("pay-card-add")) {
+				e.preventDefault();
+				goCardRegister();
+			}
+		});
+		// 키보드로 라디오를 바꾼 경우 (← →) 그 카드를 가운데로
+		track.addEventListener("change", function (e) {
+			showCardSlide(slideIndexOf(e.target.closest(".pay-card")));
+		});
+
+		// 밀어서 넘기기 (마우스 끌기, 손가락) : 40px 넘게 밀면 한 장
+		var startX = null;
+		view.addEventListener("pointerdown", function (e) { startX = e.clientX; });
+		view.addEventListener("pointerup", function (e) {
+			if (startX == null) return;
+			var dx = e.clientX - startX;
+			startX = null;
+			if (Math.abs(dx) > 40) {
+				cardSwiped = true;
+				showCardSlide(cardIndex + (dx < 0 ? 1 : -1));
+				setTimeout(function () { cardSwiped = false; }, 0);   // 이어지는 click 한 번만 무시
+			}
+		});
+		view.addEventListener("pointercancel", function () { startX = null; });
+		view.addEventListener("dragstart", function (e) { e.preventDefault(); });
+	})();
 
 	// 투숙객 고르기 : 버튼에 담아 둔 이름·연락처를 입력칸에 채운다. [직접 입력]이면 비우고 저장 체크 칸을 보여줌
 	function pickGuest(btn) {
@@ -444,17 +532,12 @@
 			alert("입금자명을 입력해 주세요.");
 			return false;
 		}
-		// 다른 카드(직접 입력)로 결제할 때만 카드 번호를 확인하고 끝 4자리만 보낸다
-		f.newLast4.value = "";
-		if (f.payMethod.value == "카드결제" && !(f.cardId && f.cardId.value != "")) {
-			var no = document.getElementById("cardNo").value.replace(/-/g, "");
-			if (!/^[0-9]{15,16}$/.test(no)) {
-				alert("카드 번호 15~16자리를 입력해 주세요.");
-				return false;
-			}
-			f.newLast4.value = no.substring(no.length - 4);
+		// 간편결제는 등록 카드를 하나 골라야 한다 (카드가 한 장이면 f.cardId 가 목록이 아니라 칸 하나)
+		if (f.payMethod.value == "간편결제" && !document.querySelector("input[name=cardId]:checked")) {
+			alert("간편결제에 사용할 카드를 선택하거나 [카드 등록] 으로 카드를 등록해 주세요.");
+			return false;
 		}
-		if (!confirm("결제하시겠습니까?")) return false;
+		if (!confirm(f.payMethod.value == "계좌이체" ? "예약하시겠습니까?" : "결제창을 열어 결제하시겠습니까?")) return false;
 		lockPay(true);
 		return true;
 	}
@@ -463,7 +546,9 @@
 	window.addEventListener("pageshow", function () {
 		lockPay(false);
 		showPay();
-		showCard();
+		// 간편결제 카드 : 체크돼 있던 카드를 가운데로 (없으면 첫 카드, 카드가 없으면 [카드 등록])
+		var checkedCard = document.querySelector("#cardTrack input:checked");
+		showCardSlide(checkedCard ? slideIndexOf(checkedCard.closest(".pay-card")) : 0);
 		drawOptions();
 		drawRequest();
 	});

@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.Date;
 
 // 예약 정보 (reservation 테이블 한 줄)
-public class Reservation {
+public class Reservation implements java.io.Serializable {   // 결제 대기 주문(my.pg.PendingOrder)에 담겨 세션에 들어가므로
 	private int resId;
 	private String userId;
 	private int roomId;

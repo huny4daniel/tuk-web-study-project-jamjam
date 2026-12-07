@@ -10,6 +10,12 @@
 	String cardName = request.getParameter("cardName") == null ? "" : request.getParameter("cardName").trim();
 	if (cardName.length() > 30) cardName = cardName.substring(0, 30);
 	String msg = "카드를 등록했습니다.";
+	// 결제 화면의 [카드 등록] 으로 왔으면 등록 후 그 결제 화면으로 (card.jsp 와 같은 글자만 허용)
+	String back = request.getParameter("back");
+	if (back == null || !back.matches("[A-Za-z0-9%=&._+-]{1,500}")) {
+		back = null;
+	}
+	boolean saved = false;
 
 	Connection conn = ConnectionProvider.getConnection();
 	try {
@@ -36,12 +42,18 @@
 			card.setLast4(last4);
 			card.setDefaultCard(cardList.size() == 0);
 			dao.insert(conn, card);
+			saved = true;
 		}
 	} finally {
 		JdbcUtil.close(conn);
 	}
+	// 다음 주소 : 등록했고 결제 화면에서 왔으면 결제 화면, 아니면 결제수단 화면 (결제 화면에서 왔으면 back 유지)
+	String next = "card.jsp" + (back != null ? "?back=" + java.net.URLEncoder.encode(back, "UTF-8") : "");
+	if (saved && back != null) {
+		next = request.getContextPath() + "/reserve/payForm.jsp?" + back;
+	}
 %>
 <script>
 	alert("<%= msg %>");
-	location.href = "card.jsp";
+	location.href = "<%= next %>";
 </script>

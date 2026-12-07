@@ -28,7 +28,7 @@ public class AdminAi {
 			+ " baseGuests 기준인원, extraPrice 1인추가요금, bedCount, viewType '오션뷰'/'시티뷰'/'파크뷰',"
 			+ " amenities 쉼표구분, description, photo 사진(조회 금지), photoType, avgRating, reviewCount, resCount)\n"
 			+ "reservation(resId PK, userId, roomId, roomType, roomNo, checkIn DATE, checkOut DATE, guests 총인원(성인+어린이), children 어린이수, totalPrice, breakfastCount 조식인원(조식 포함 예약이면 투숙인원, 아니면 0), breakfastPrice 조식금액,"
-			+ " couponCode, payMethod '카드결제'/'계좌이체', payDetail, requestNote 요청사항, status '예약완료'/'취소', reviewed 0/1, resDate DATETIME)\n"
+			+ " couponCode, payMethod '일반결제'/'간편결제'/'계좌이체' (예전 예약은 '카드결제'), payDetail, requestNote 요청사항, status '예약완료'/'취소', reviewed 0/1, resDate DATETIME)\n"
 			+ "coupon(couponCode PK, couponName, discountRate, startDate DATE, endDate DATE)\n"
 			+ "review(reviewId PK, resId, userId, roomId, roomType, rating 1~5, content, regDate)\n"
 			+ "qna(qnaId PK, userId, title, content, answer NULL이면 답변대기, regDate, answerDate)\n"

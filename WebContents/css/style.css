@@ -298,6 +298,30 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .view-pick label { min-width: 0; }
 @media (max-width: 640px) { .view-pick { grid-template-columns: 1fr; } }
 .pay-detail { border-top: 1px solid var(--line); padding-top: 14px; }
+/* 간편결제 : 등록한 카드를 한 장씩 넘겨 보는 칸 (네이버페이처럼). 가운데 카드 + 앞뒤 카드 절반, 맨 끝은 [카드 등록]
+   카드 폭 200px, 간격 14px → 보이는 칸 = 200 + (14 + 100) x 2 = 428px. 위치 계산은 payForm.jsp 의 showCardSlide() */
+.card-carousel { max-width: 428px; margin: 0 0 12px 0; }
+.cc-view { position: relative; overflow: hidden; height: 136px; touch-action: pan-y; user-select: none; }
+.cc-track { position: absolute; top: 0; left: calc(50% - 100px); display: flex; gap: 14px; padding: 8px 0; transition: left 0.35s ease; }
+.pay-card { position: relative; flex: 0 0 200px; display: flex; flex-direction: column; justify-content: space-between; height: 120px; padding: 14px 16px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--panel-2), var(--panel)); cursor: pointer; color: var(--text); opacity: 0.4; transform: scale(0.9); transition: opacity 0.35s, transform 0.35s, border-color 0.2s; }
+.pay-card.on { opacity: 1; transform: none; border-color: var(--glass); box-shadow: 0 0 0 1px var(--glass); }
+.pay-card.side:hover { opacity: 0.65; }
+.pay-card input { position: absolute; opacity: 0; pointer-events: none; }
+.pay-card:has(input:focus-visible) { outline: 2px solid var(--glass); outline-offset: 2px; }
+.pay-card .pc-company { font-weight: 600; }
+.pay-card .pc-no { font-size: 15px; letter-spacing: 0.1em; }
+.pay-card .pc-name { font-size: 12px; color: var(--soft); min-height: 1em; }
+.pay-card-add { align-items: center; justify-content: center; gap: 2px; background: transparent; border-style: dashed; color: var(--soft); text-decoration: none; }
+.pay-card-add.on { color: var(--text); }
+.pay-card-add .pc-plus { font-size: 28px; line-height: 1; }
+.cc-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
+.cc-nav .cc-prev, .cc-nav .cc-next { width: 30px; height: 30px; font-size: 18px; line-height: 1; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.cc-nav .cc-prev:disabled, .cc-nav .cc-next:disabled { opacity: 0.3; cursor: default; }
+.cc-dots { display: flex; gap: 6px; }
+.cc-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; }
+.cc-dots button.on { width: 18px; border-radius: 4px; background: var(--glass); }
+/* 카드 결제창 화면 (pg/checkout.jsp, pg/result.jsp) : 좁은 가운데 칸 */
+.container.narrow { width: min(640px, calc(100% - 32px)); }
 table.sum { width: 100%; border-collapse: collapse; margin: 6px 0 18px 0; font-size: 14px; }
 table.sum td { padding: 8px 0; vertical-align: top; }
 table.sum td:last-child { text-align: right; white-space: nowrap; }
@@ -554,7 +578,7 @@ body.admin { display: flex; min-height: 100vh; }
 }
 /* ---------- 모서리 라운딩 : 버튼·상자·배지·칩·팝업 등 디자인 요소 전체를 아주 살짝 둥글게 (--radius) ---------- */
 .site-header .util .btn-line, .site-header .util .lang a, .box, .badge, .card .hot, .new,
-.pay-methods label, .chips button, .coupon, .chat-box, .chat-box .bubble, .chat-fab, .cal-grid .day, .cal-legend span,
+.pay-methods label, .pay-card, .chips button, .coupon, .chat-box, .chat-box .bubble, .chat-fab, .cal-grid .day, .cal-legend span,
 .paging a, .modal .dialog, .modal .close, .map, .dash, .info-grid a.item, html.translating body::after { border-radius: var(--radius); }
 
 /* ---------- 메인 검색 띠의 기간 선택 달력 (js/rangePicker.js) ---------- */

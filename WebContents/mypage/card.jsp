@@ -4,9 +4,15 @@
 <%@ include file="/inc/header.jsp" %>
 <%--
 	결제수단 관리 : 카드를 등록해 두면 결제 화면에서 골라서 바로 결제할 수 있다. (기본 카드가 먼저 선택됨)
-	※ 모의 결제 : 카드번호 전체는 받지 않고 끝 4자리만 받는다.
+	※ 카드번호 전체는 받지 않고 끝 4자리만 받는다. 실제 카드 정보는 결제할 때 토스페이먼츠 결제창에서 입력한다.
+	back : 결제 화면의 간편결제 [카드 등록] 으로 왔으면 그 결제 화면 주소의 ? 뒤 부분 → 등록하면 그 결제 화면으로 돌아간다 (cardSave.jsp)
 --%>
 <%
+	// 결제 화면으로 돌아갈 주소 : 주소에 쓰는 글자(영문, 숫자, % = & . _ - +)만 허용, 아니면 무시
+	String back = request.getParameter("back");
+	if (back == null || !back.matches("[A-Za-z0-9%=&._+-]{1,500}")) {
+		back = null;
+	}
 	Connection conn = ConnectionProvider.getConnection();
 	List<PayCard> cardList = null;
 	try {
@@ -17,6 +23,7 @@
 %>
 <c:set var="cardList" value="<%= cardList %>"/>
 <c:set var="companies" value="<%= PayCard.COMPANIES %>"/>
+<c:set var="back" value="<%= back %>"/>
 <div class="container">
 	<h2 class="page-title">결제수단 관리</h2>
 	<div class="tabs">
@@ -28,10 +35,14 @@
 		<a href="../member/memberUpdateForm.jsp">회원 정보 수정</a>
 	</div>
 
+	<c:if test="${not empty back}">
+		<p><a class="muted" href="<%= ctx %>/reserve/payForm.jsp?<c:out value='${back}'/>">← 결제 화면으로 돌아가기</a></p>
+	</c:if>
 	<div class="box">
 		<h3>카드 등록</h3>
 		<p class="muted" style="margin-top:-10px;">카드를 등록해 두면 결제 화면에서 골라 바로 결제할 수 있습니다. (최대 5장)</p>
 		<form action="cardSave.jsp" method="post" class="guest-form" onsubmit="return checkForm(this)">
+			<input type="hidden" name="back" value="<c:out value='${back}'/>">
 			<select name="cardCompany">
 				<c:forEach var="company" items="${companies}"><option>${company}</option></c:forEach>
 			</select>
@@ -39,7 +50,7 @@
 			<input type="text" name="cardName" placeholder="별칭 (선택)" maxlength="30">
 			<input type="submit" class="btn btn-gold" value="등록">
 		</form>
-		<p class="muted">※ 수업용 모의 결제라서 카드번호 전체, 유효기간, CVC 는 받지 않습니다.</p>
+		<p class="muted">※ 카드번호 전체, 유효기간, CVC 는 받지 않습니다. 결제할 때 이 카드의 카드사 결제창(토스페이먼츠)에서 입력합니다.</p>
 	</div>
 
 	<section class="group" style="margin-top:56px;">

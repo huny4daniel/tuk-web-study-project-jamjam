@@ -44,9 +44,18 @@
 		return q < 0 ? "" : href.substring(q);
 	}
 
+	// 영어 화면인가? (영어면 inc/translate.jsp 가 html lang="en" 으로 바꾸고 jamjamTranslate 를 만들어 둔다)
+	function isEnPage() {
+		return document.documentElement.lang == "en";
+	}
+	// 팝업에 넣은 한글을 영어로 (영어 화면일 때만, 페이지 번역과 같은 캐시·규칙 사용)
+	function translatePopup() {
+		if (window.jamjamTranslate) jamjamTranslate(body);
+	}
+
 	// 조각 페이지를 불러와 팝업에 넣는다
 	function load(url, done) {
-		body.innerHTML = '<div class="loading">불러오는 중…</div>';
+		body.innerHTML = '<div class="loading">' + (isEnPage() ? "Loading…" : "불러오는 중…") + '</div>';
 		dialog.scrollTop = 0;
 		fetch(url)
 			.then(function (res) { return res.text(); })
@@ -54,9 +63,11 @@
 				body.innerHTML = html;
 				dialog.scrollTop = 0;
 				if (done) done();
+				translatePopup();   // done() 이 그린 달력·인원 칸까지 넣은 뒤 번역
 			})
 			.catch(function () {
-				body.innerHTML = '<div class="loading">정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+				body.innerHTML = '<div class="loading">' + (isEnPage() ? "Could not load the information. Please try again later."
+						: "정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.") + '</div>';
 			});
 	}
 
@@ -180,18 +191,20 @@
 		function showSummary() {
 			var box = document.getElementById("tcSummary");
 			var btn = document.getElementById("tcSubmit");
+			// 이 줄은 날짜를 누를 때마다 다시 쓰므로 번역 스크립트 대신 여기서 영어 문구를 고른다 (isEn)
 			if (Number(f.guests.value) > data.maxGuests) {
-				box.innerHTML = "이 객실은 최대 " + data.maxGuests + "명까지 묵을 수 있습니다. 인원을 줄이거나 다른 객실을 골라 주세요.";
+				box.innerHTML = isEn ? "This room fits up to " + data.maxGuests + " guests. Please reduce the number of guests or choose another room."
+						: "이 객실은 최대 " + data.maxGuests + "명까지 묵을 수 있습니다. 인원을 줄이거나 다른 객실을 골라 주세요.";
 				btn.disabled = true;
 				return;
 			}
 			if (f.checkIn.value == "") {
-				box.innerHTML = "체크인 날짜를 고르세요";
+				box.innerHTML = isEn ? "Select a check-in date" : "체크인 날짜를 고르세요";
 				btn.disabled = true;
 				return;
 			}
 			if (f.checkOut.value == "") {
-				box.innerHTML = "<b>" + f.checkIn.value + "</b> 체크인 · 체크아웃 날짜를 고르세요";
+				box.innerHTML = "<b>" + f.checkIn.value + "</b>" + (isEn ? " check-in · select a check-out date" : " 체크인 · 체크아웃 날짜를 고르세요");
 				btn.disabled = true;
 				return;
 			}
@@ -199,8 +212,9 @@
 			var adults = Number(f.guests.value) - Number(f.children.value);   // 어린이는 인원 추가 요금 없음 → 성인 수로
 			var extra = adults > data.baseGuests ? (adults - data.baseGuests) * data.extraPrice : 0;
 			var total = nights * (data.minPrice + extra);
-			box.innerHTML = "<b>" + f.checkIn.value + " ~ " + f.checkOut.value + "</b> · " + nights + "박"
-					+ "<br><span class='muted'>예상 금액 " + total.toLocaleString() + "원부터 (전망·조식에 따라 달라짐)</span>";
+			box.innerHTML = "<b>" + f.checkIn.value + " ~ " + f.checkOut.value + "</b> · " + nights + (isEn ? " night(s)" : "박")
+					+ "<br><span class='muted'>" + (isEn ? "Estimated from KRW " + total.toLocaleString() + " (varies with view and breakfast)"
+					: "예상 금액 " + total.toLocaleString() + "원부터 (전망·조식에 따라 달라짐)") + "</span>";
 			btn.disabled = false;
 		}
 
@@ -211,13 +225,13 @@
 			var choosingOut = f.checkIn.value != "" && f.checkOut.value == "" && day > f.checkIn.value;
 			if (choosingOut) {
 				if (!hasFreeRoom(f.checkIn.value, day)) {
-					alert("선택한 기간 동안 계속 비어 있는 방이 없습니다. 다른 날짜를 골라 주세요.");
+					alert(isEn ? "No room stays free for the whole period. Please choose other dates." : "선택한 기간 동안 계속 비어 있는 방이 없습니다. 다른 날짜를 골라 주세요.");
 					return;
 				}
 				f.checkOut.value = day;
 			} else {
 				if (isBooked(day)) {
-					alert("이 객실 유형은 그 날 모두 예약되었습니다.");
+					alert(isEn ? "This room type is fully booked on that date." : "이 객실 유형은 그 날 모두 예약되었습니다.");
 					return;
 				}
 				f.checkIn.value = day;
@@ -244,7 +258,7 @@
 		// 인원을 바꾸면 그 인원이 묵을 수 있는 방 기준으로 다시 계산 (고른 기간에 방이 없으면 날짜를 다시 고르게)
 		f.guests.onchange = function () {
 			if (f.checkIn.value != "" && f.checkOut.value != "" && !hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
-				alert("이 인원으로는 선택한 기간에 남은 방이 없습니다. 날짜를 다시 골라 주세요.");
+				alert(isEn ? "No rooms are left for this many guests in the selected period. Please choose the dates again." : "이 인원으로는 선택한 기간에 남은 방이 없습니다. 날짜를 다시 골라 주세요.");
 				f.checkIn.value = "";
 				f.checkOut.value = "";
 			}
@@ -253,11 +267,11 @@
 
 		f.onsubmit = function () {
 			if (f.checkIn.value == "" || f.checkOut.value == "") {
-				alert("체크인과 체크아웃 날짜를 달력에서 선택하세요.");
+				alert(isEn ? "Select check-in and check-out dates on the calendar." : "체크인과 체크아웃 날짜를 달력에서 선택하세요.");
 				return false;
 			}
 			if (!hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
-				alert("선택한 기간에 남은 방이 없습니다.");
+				alert(isEn ? "No rooms are left for the selected period." : "선택한 기간에 남은 방이 없습니다.");
 				return false;
 			}
 			return true;

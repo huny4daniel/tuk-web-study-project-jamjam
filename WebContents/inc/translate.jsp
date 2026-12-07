@@ -12,12 +12,26 @@
 (function () {
 	var HANGUL = /[가-힣]/;   // 한글이 들어 있는 글자만 번역
 	var url = "${pageContext.request.contextPath}/lang/translate.jsp";
-	var items = [];   // { el: 바꿀 대상, attr: 속성 이름(글자면 null), key: 번역할 한글, pre/post: 앞뒤 공백 }
 
 	document.documentElement.lang = "en";
 
+	// 이 탭에서 전에 번역해 둔 문장
+	var memory = {};
+	try { memory = JSON.parse(sessionStorage.getItem("JAMJAM_EN") || "{}"); } catch (e) { memory = {}; }
+	var busy = 0;   // 번역 요청 중인 묶음 수 (0 이 되면 "Translating…" 표시를 지움)
+
+	// 나중에 fetch 로 넣은 내용(객실 정보·달력 팝업)은 js/roomPopup.js 가 jamjamTranslate(그 영역) 을 불러 번역한다
+	window.jamjamTranslate = function (root) {
+		translateArea(root, false);
+	};
+	translateArea(document.body, true);   // 처음 열린 페이지 전체
+
+// root 안의 한글을 번역 (withTitle : 브라우저 탭 제목도 바꿀지)
+function translateArea(root, withTitle) {
+	var items = [];   // { el: 바꿀 대상, attr: 속성 이름(글자면 null), key: 번역할 한글, pre/post: 앞뒤 공백 }
+
 	// ① 본문 글자 모으기 (script, style, 입력 중인 textarea 는 건너뜀)
-	var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+	var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 		acceptNode: function (node) {
 			var p = node.parentNode.nodeName;
 			if (p == "SCRIPT" || p == "STYLE" || p == "TEXTAREA") return NodeFilter.FILTER_REJECT;
@@ -30,7 +44,7 @@
 				pre: /^\s/.test(v) ? " " : "", post: /\s$/.test(v) ? " " : "" });
 	}
 	// 버튼 글자, 입력칸 안내 글, 그림 설명, 말풍선
-	var els = document.querySelectorAll("[placeholder], [title], img[alt], input[type=submit], input[type=button]");
+	var els = root.querySelectorAll("[placeholder], [title], img[alt], input[type=submit], input[type=button]");
 	for (var i = 0; i < els.length; i++) {
 		var names = ["placeholder", "title", "alt", "value"];
 		for (var j = 0; j < names.length; j++) {
@@ -40,13 +54,9 @@
 			}
 		}
 	}
-	if (HANGUL.test(document.title)) {
+	if (withTitle && HANGUL.test(document.title)) {
 		items.push({ el: null, attr: "title", key: document.title, pre: "", post: "" });
 	}
-
-	// 이 탭에서 전에 번역해 둔 문장
-	var memory = {};
-	try { memory = JSON.parse(sessionStorage.getItem("JAMJAM_EN") || "{}"); } catch (e) { memory = {}; }
 
 	// 등록 카드 문구용 카드사 영어 이름 (카드 끝자리가 AI 와 번역 캐시에 남지 않게 규칙으로 바꾼다)
 	var CARDS = { "신한카드": "Shinhan Card", "국민카드": "KB Card", "삼성카드": "Samsung Card", "현대카드": "Hyundai Card",
@@ -132,12 +142,11 @@
 	if (todo.length == 0) return;
 	document.documentElement.classList.add("translating");
 
-	var left = 0;
 	for (var start = 0; start < todo.length; start += 40) {
 		var batch = todo.slice(start, start + 40);
 		var body = new URLSearchParams();
 		for (var k = 0; k < batch.length; k++) body.append("t", batch[k]);
-		left++;
+		busy++;
 		(function (batch) {
 			fetch(url, { method: "POST", body: body })
 				.then(function (res) { return res.json(); })
@@ -151,10 +160,11 @@
 				})
 				.catch(function () {})
 				.then(function () {
-					left--;
-					if (left == 0) document.documentElement.classList.remove("translating");
+					busy--;
+					if (busy == 0) document.documentElement.classList.remove("translating");
 				});
 		})(batch);
 	}
+}
 })();
 </script>

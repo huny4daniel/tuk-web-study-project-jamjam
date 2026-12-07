@@ -1,12 +1,15 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.sql.*,my.util.*,my.dao.*,my.model.*" %>
+<%@ page import="java.sql.*,my.util.*,my.dao.*,my.model.*,my.pg.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
 <% request.setCharacterEncoding("utf-8"); %>
 <%@ include file="/inc/reserveCheck.jsp" %>
 <%--
 	예약 처리 (결제 화면 payForm.jsp 에서 [결제하기] 를 누르면 넘어옴)
 	순서 : ① 검사 + 객실 배정 + 금액 계산 (inc/reserveCheck.jsp 를 한 번 더 실행 → 화면을 거치지 않고 들어와도 막힘)
-	      → ② 동의·금액 확인 → ③ 결제 상세 글 만들기 → ④ 저장 + 객실 예약 수 +1 → 예약 확인서로 이동
+	      → ② 동의·금액 확인 → ③ 예약 내용 만들기 → ④ 결제 방법에 따라
+	         계좌이체 : 바로 저장 + 객실 예약 수 +1 → 예약 확인서로 이동
+	         일반결제 / 간편결제 : 저장하지 않고 결제 대기 주문(my.pg.PendingOrder)을 세션에 넣은 뒤 토스페이먼츠 결제창(pg/checkout.jsp)으로
+	                              → 결제 승인이 끝나면 my.pg.PaymentServlet 이 저장한다
 	배정되는 객실(room)은 지금 이 순간 그 유형·전망의 빈 방 중 호실 번호가 가장 낮은 방이다.
 --%>
 <%
@@ -23,33 +26,32 @@
 		error = "그 사이 남은 객실이 바뀌어 결제 금액이 달라졌습니다. 결제 화면을 새로 고쳐 금액을 다시 확인해 주세요.";
 	}
 
-	// ③ 결제 방법에 따라 확인서에 보여줄 결제 상세 (카드결제 / 계좌이체 만 허용, 현장결제는 받지 않음)
+	// ③ 결제 방법 (일반결제 / 간편결제 / 계좌이체 만 허용)
+	//   카드 정보는 우리 화면에서 받지 않는다 : 일반결제는 토스페이먼츠 결제창에서 카드를 고르고,
+	//   간편결제는 마이페이지에 등록한 카드의 카드사 결제창을 바로 연다
 	String payDetail = null;
-	if ("카드결제".equals(payMethod)) {
+	PayCard payCard = null;   // 간편결제로 고른 등록 카드
+	if ("간편결제".equals(payMethod)) {
 		String cardIdStr = request.getParameter("cardId");
-		if (cardIdStr == null || cardIdStr.equals("")) {
-			// 다른 카드(직접 입력) : 카드 번호는 끝 4자리만 넘어온다
-			String newLast4 = request.getParameter("newLast4");
-			if (PayCard.isLast4(newLast4)) {
-				payDetail = request.getParameter("cardCompany") + " ****" + newLast4 + " / " + request.getParameter("installment");
-			} else if (error == null) {
-				error = "카드 번호를 입력해 주세요.";
-			}
-		} else {
-			// 등록 카드 : 폼에서는 번호만 받고, 본인 카드인지 DB 에서 확인한 뒤 카드사·끝 4자리를 가져온다
-			PayCard payCard = null;
+		if (cardIdStr != null && !cardIdStr.equals("")) {
+			// 폼에서는 번호만 받고, 본인 카드인지 DB 에서 확인한 뒤 카드사·끝 4자리를 가져온다
 			Connection cardConn = ConnectionProvider.getConnection();
 			try {
 				payCard = new PayCardDao().selectMine(cardConn, Integer.parseInt(cardIdStr), loginId);
+			} catch (NumberFormatException e) {
+				payCard = null;
 			} finally {
 				JdbcUtil.close(cardConn);
 			}
-			if (payCard != null) {
-				payDetail = payCard.getLabel() + " / " + request.getParameter("installment");
-			} else if (error == null) {
-				error = "등록된 카드를 찾을 수 없습니다. 카드를 다시 선택해 주세요.";
-			}
 		}
+		if (payCard == null && error == null) {
+			error = "간편결제에 사용할 등록 카드를 선택해 주세요.";
+		}
+		if (payCard != null) {
+			payDetail = payCard.getLabel();   // 승인 후 할부 개월까지 붙여 다시 채움 (PaymentServlet)
+		}
+	} else if ("일반결제".equals(payMethod)) {
+		payDetail = "카드";   // 승인 후 카드사·할부로 다시 채움 (PaymentServlet)
 	} else if ("계좌이체".equals(payMethod)) {
 		payDetail = "입금자 " + request.getParameter("depositor") + " · 잠잠은행 000-0000-0000";
 	} else if (error == null) {
@@ -65,9 +67,8 @@
 	if (guestName.length() > 50) guestName = guestName.substring(0, 50);
 	if (guestPhone.length() > 20) guestPhone = guestPhone.substring(0, 20);
 
-	int newResId = 0;
 	if (error == null) {
-		// ④ 저장
+		// 저장할 예약 내용
 		Reservation res = new Reservation();
 		res.setUserId(loginId);
 		res.setRoomId(room.getRoomId());       // 자동 배정된 객실 (reserveCheck.jsp)
@@ -91,32 +92,42 @@
 		res.setRequestNote(requestNote == null || requestNote.trim().equals("") ? null : requestNote.trim());
 		res.setGuestName(guestName);
 		res.setGuestPhone(guestPhone);
+		boolean saveGuest = "1".equals(request.getParameter("saveGuest"));
+		int usedMcId = coupon == null ? 0 : coupon.getMcId();
 
-		Connection conn = ConnectionProvider.getConnection();
-		try {
-			ReservationDao resDao = new ReservationDao();
-			resDao.insert(conn, res);
-			new RoomDao().updateResCount(conn, room.getRoomId(), 1);   // 객실 예약 수 +1 (인기순 정렬용)
-			newResId = resDao.selectLatestByUser(conn, loginId).getResId();   // 방금 저장한 예약 번호
-			if (coupon != null) {
-				new MemberCouponDao().markUsed(conn, coupon.getMcId(), newResId);   // 쿠폰함의 쿠폰을 사용 완료로
+		if ("계좌이체".equals(payMethod)) {
+			// ④-1 계좌이체 : 바로 저장 (예약 + 객실 예약 수 + 쿠폰 사용 + 투숙객 저장, ReservationDao.book)
+			int newResId = 0;
+			Connection conn = ConnectionProvider.getConnection();
+			try {
+				newResId = new ReservationDao().book(conn, res, usedMcId, saveGuest);
+			} finally {
+				JdbcUtil.close(conn);
 			}
-			// [이 투숙객 저장] 을 체크했으면 마이페이지 투숙객 목록에 추가 (이미 있거나 10명이 차면 건너뜀)
-			GuestDao guestDao = new GuestDao();
-			if ("1".equals(request.getParameter("saveGuest")) && !guestDao.exists(conn, loginId, guestName, guestPhone)
-					&& guestDao.selectByUser(conn, loginId).size() < 10) {
-				Guest guest = new Guest();
-				guest.setUserId(loginId);
-				guest.setName(guestName);
-				guest.setPhone(guestPhone);
-				guest.setRelation("기타");
-				guestDao.insert(conn, guest);
-			}
-		} finally {
-			JdbcUtil.close(conn);
+			// 예약 확인서로 (done=1 이면 "예약이 완료되었습니다" 문구를 같이 보여줌)
+			response.sendRedirect("resDetail.jsp?resId=" + newResId + "&done=1");
+			return;
 		}
-		// 예약 확인서로 (done=1 이면 "예약이 완료되었습니다" 문구를 같이 보여줌)
-		response.sendRedirect("resDetail.jsp?resId=" + newResId + "&done=1");
+
+		// ④-2 일반결제 / 간편결제 : 결제 대기 주문을 세션에 넣고 토스페이먼츠 결제창으로
+		PendingOrder order = new PendingOrder();
+		order.setUserId(loginId);
+		order.setRes(res);
+		order.setAmount(payTotal);
+		order.setOrderName(room.getRoomType() + " " + nights + "박");
+		order.setMcId(usedMcId);
+		order.setSaveGuest(saveGuest);
+		if (payCard != null) {
+			order.setCardCompanyCode(PayCard.tossCodeOf(payCard.getCardCompany()));
+			order.setCardLabel(payCard.getLabel());
+		}
+		// 결제창을 닫으면 돌아갈 결제 화면 (고른 옵션·쿠폰 유지)
+		order.setBackQuery("roomType=" + java.net.URLEncoder.encode(room.getRoomType(), "UTF-8")
+				+ "&checkIn=" + checkIn + "&checkOut=" + checkOut + "&guests=" + guests + "&children=" + children
+				+ "&viewType=" + java.net.URLEncoder.encode(viewType, "UTF-8") + "&breakfast=" + (breakfastOn ? "1" : "0")
+				+ (usedMcId == 0 ? "" : "&mcId=" + usedMcId));
+		session.setAttribute(PendingOrder.SESSION_PREFIX + order.getOrderId(), order);
+		response.sendRedirect(request.getContextPath() + "/pg/checkout.jsp?orderId=" + order.getOrderId());
 		return;
 	}
 %>
