@@ -7,8 +7,8 @@
 	예약 처리 (결제 화면 payForm.jsp 에서 [결제하기] 를 누르면 넘어옴)
 	순서 : ① 검사 + 객실 배정 + 금액 계산 (inc/reserveCheck.jsp 를 한 번 더 실행 → 화면을 거치지 않고 들어와도 막힘)
 	      → ② 동의·금액 확인 → ③ 예약 내용 만들기 → ④ 결제 방법에 따라
-	         계좌이체 : 바로 저장 + 객실 예약 수 +1 → 예약 확인서로 이동
-	         일반결제 / 간편결제 : 저장하지 않고 결제 대기 주문(my.pg.PendingOrder)을 세션에 넣은 뒤 토스페이먼츠 결제창(pg/checkout.jsp)으로
+	         계좌이체 / 간편결제(등록 카드) : 바로 저장 + 객실 예약 수 +1 → 예약 확인서(결제 완료)로 이동
+	         일반결제 : 저장하지 않고 결제 대기 주문(my.pg.PendingOrder)을 세션에 넣은 뒤 토스페이먼츠 결제창(pg/checkout.jsp)으로
 	                              → 결제 승인이 끝나면 my.pg.PaymentServlet 이 저장한다
 	배정되는 객실(room)은 지금 이 순간 그 유형·전망의 빈 방 중 호실 번호가 가장 낮은 방이다.
 --%>
@@ -28,7 +28,7 @@
 
 	// ③ 결제 방법 (일반결제 / 간편결제 / 계좌이체 만 허용)
 	//   카드 정보는 우리 화면에서 받지 않는다 : 일반결제는 토스페이먼츠 결제창에서 카드를 고르고,
-	//   간편결제는 마이페이지에 등록한 카드의 카드사 결제창을 바로 연다
+	//   간편결제는 마이페이지에 등록한 카드로 결제창 없이 바로 결제 완료 처리한다
 	String payDetail = null;
 	PayCard payCard = null;   // 간편결제로 고른 등록 카드
 	if ("간편결제".equals(payMethod)) {
@@ -48,7 +48,7 @@
 			error = "간편결제에 사용할 등록 카드를 선택해 주세요.";
 		}
 		if (payCard != null) {
-			payDetail = payCard.getLabel();   // 승인 후 할부 개월까지 붙여 다시 채움 (PaymentServlet)
+			payDetail = payCard.getLabel() + " / 일시불";   // 예) 신한카드 ****1234 / 일시불 (결제창 없이 바로 결제하므로 할부 없음)
 		}
 	} else if ("일반결제".equals(payMethod)) {
 		payDetail = "카드";   // 승인 후 카드사·할부로 다시 채움 (PaymentServlet)
@@ -95,8 +95,8 @@
 		boolean saveGuest = "1".equals(request.getParameter("saveGuest"));
 		int usedMcId = coupon == null ? 0 : coupon.getMcId();
 
-		if ("계좌이체".equals(payMethod)) {
-			// ④-1 계좌이체 : 바로 저장 (예약 + 객실 예약 수 + 쿠폰 사용 + 투숙객 저장, ReservationDao.book)
+		if ("계좌이체".equals(payMethod) || "간편결제".equals(payMethod)) {
+			// ④-1 계좌이체 / 간편결제(등록 카드) : 결제창 없이 바로 저장 (예약 + 객실 예약 수 + 쿠폰 사용 + 투숙객 저장, ReservationDao.book)
 			int newResId = 0;
 			Connection conn = ConnectionProvider.getConnection();
 			try {
@@ -109,7 +109,7 @@
 			return;
 		}
 
-		// ④-2 일반결제 / 간편결제 : 결제 대기 주문을 세션에 넣고 토스페이먼츠 결제창으로
+		// ④-2 일반결제 : 결제 대기 주문을 세션에 넣고 토스페이먼츠 결제창으로
 		PendingOrder order = new PendingOrder();
 		order.setUserId(loginId);
 		order.setRes(res);
@@ -117,10 +117,6 @@
 		order.setOrderName(room.getRoomType() + " " + nights + "박");
 		order.setMcId(usedMcId);
 		order.setSaveGuest(saveGuest);
-		if (payCard != null) {
-			order.setCardCompanyCode(PayCard.tossCodeOf(payCard.getCardCompany()));
-			order.setCardLabel(payCard.getLabel());
-		}
 		// 결제창을 닫으면 돌아갈 결제 화면 (고른 옵션·쿠폰 유지)
 		order.setBackQuery("roomType=" + java.net.URLEncoder.encode(room.getRoomType(), "UTF-8")
 				+ "&checkIn=" + checkIn + "&checkOut=" + checkOut + "&guests=" + guests + "&children=" + children

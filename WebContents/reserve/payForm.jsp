@@ -8,7 +8,7 @@
 	검사, 객실 배정, 금액 계산은 inc/reserveCheck.jsp 에서 하고, 여기서는 결과를 보여주기만 한다.
 	객실 옵션(전망, 조식)을 바꾸면 오른쪽 금액 표를 화면에서 바로 다시 계산한다 (실제 금액은 서버에서 다시 계산해서 비교).
 	쿠폰은 쿠폰함(디지털 쿠폰)에서 고른다 : 고르면 같은 주소에 mcId 를 붙여서 다시 여는 방식 (GET) → 금액은 서버에서 다시 계산
-	결제 방법 : 일반결제(토스페이먼츠 카드 결제창) / 간편결제(마이페이지에 등록한 카드의 카드사 결제창을 바로 염) / 계좌이체
+	결제 방법 : 일반결제(토스페이먼츠 카드 결제창) / 간편결제(마이페이지에 등록한 카드로 결제창 없이 바로 결제) / 계좌이체
 	  카드 정보는 이 화면에서 받지 않고 토스페이먼츠 결제창에서 입력한다 (reserve.jsp → pg/checkout.jsp → my.pg.PaymentServlet)
 --%>
 <%
@@ -66,6 +66,7 @@
 <c:set var="member" value="<%= member %>"/>
 <c:set var="guestList" value="<%= guestList %>"/>
 <c:set var="cardList" value="<%= cardList %>"/>
+<c:set var="cardFull" value="<%= cardList.size() >= 5 %>"/>   <%-- 카드는 5장까지 (mypage/cardSave.jsp) : 다 찼으면 [카드 등록] 을 보이지 않음 --%>
 <c:set var="coupon" value="<%= coupon %>"/>
 <c:set var="usableCoupons" value="<%= usableCoupons %>"/>
 <c:set var="nights" value="<%= nights %>"/>
@@ -203,7 +204,8 @@
 					<div class="pay-detail" id="pay-간편결제" style="display:none;">
 						<!-- 마이페이지에 등록한 카드 : 한 장씩 넘겨 보는 카드 칸 (가운데 카드가 결제할 카드, 앞뒤 카드는 절반만 보임)
 						     ‹ › 버튼, 옆 카드 누르기, 밀어서 넘기기, 키보드 ← → 로 넘긴다. 기본 카드가 맨 앞, 처음부터 선택됨
-						     맨 끝 [카드 등록] 은 마이페이지 결제수단으로 (등록하면 이 화면으로 돌아옴). 고른 카드의 카드사 결제창을 바로 연다 -->
+						     맨 끝 [카드 등록] 은 마이페이지 결제수단으로 (등록하면 이 화면으로 돌아옴, 5장이 다 찼으면 안 보임).
+						     결제창을 거치지 않고 고른 카드로 바로 결제 완료 (reserve.jsp) -->
 						<div class="card-carousel">
 							<div class="cc-view" id="cardView">
 								<div class="cc-track" id="cardTrack">
@@ -215,10 +217,12 @@
 											<span class="pc-name"><c:if test="${pc.cardName != pc.cardCompany}"><c:out value="${pc.cardName}"/></c:if><c:if test="${pc.defaultCard}"> 기본</c:if></span>
 										</label>
 									</c:forEach>
-									<a class="pay-card pay-card-add" href="#">
-										<span class="pc-plus">+</span>
-										<span>카드 등록</span>
-									</a>
+									<c:if test="${!cardFull}">
+										<a class="pay-card pay-card-add" href="#">
+											<span class="pc-plus">+</span>
+											<span>카드 등록</span>
+										</a>
+									</c:if>
 								</div>
 							</div>
 							<div class="cc-nav">
@@ -230,7 +234,7 @@
 						<c:if test="${empty cardList}">
 							<p class="muted">등록한 카드가 없습니다. [카드 등록] 을 눌러 카드를 등록하면 간편결제를 쓸 수 있습니다.</p>
 						</c:if>
-						<p class="muted">※ 고른 카드의 카드사 결제창이 바로 열립니다. (토스페이먼츠 테스트 결제)</p>
+						<p class="muted">※ [결제하기] 를 누르면 고른 카드로 바로 결제됩니다. (일시불)</p>
 					</div>
 					<div class="pay-detail" id="pay-계좌이체" style="display:none;">
 						<p>입금 계좌 : <b>잠잠은행 000-0000-0000</b> (예금주 호텔잠잠)</p>
@@ -537,7 +541,9 @@
 			alert("간편결제에 사용할 카드를 선택하거나 [카드 등록] 으로 카드를 등록해 주세요.");
 			return false;
 		}
-		if (!confirm(f.payMethod.value == "계좌이체" ? "예약하시겠습니까?" : "결제창을 열어 결제하시겠습니까?")) return false;
+		var ask = f.payMethod.value == "계좌이체" ? "예약하시겠습니까?"
+				: f.payMethod.value == "간편결제" ? "선택한 카드로 결제하시겠습니까?" : "결제창을 열어 결제하시겠습니까?";
+		if (!confirm(ask)) return false;
 		lockPay(true);
 		return true;
 	}
