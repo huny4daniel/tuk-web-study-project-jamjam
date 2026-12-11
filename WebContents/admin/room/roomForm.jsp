@@ -1,14 +1,10 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/adminHeader.jsp" %>
-<%--
-	객실 등록 / 수정 공용 폼
-	  roomForm.jsp            -> 빈 폼 (등록)
-	  roomForm.jsp?roomId=3   -> 3번 객실 정보가 채워진 폼 (수정)
---%>
 <%
+	// roomId 있으면 수정, 없으면 새로 등록 (폼 하나로 같이 씀)
 	String roomIdStr = request.getParameter("roomId");
-	Room room = new Room();      // 등록일 때는 빈 객체
+	Room room = new Room();
 	if (roomIdStr != null) {
 		Connection conn = ConnectionProvider.getConnection();
 		try {
@@ -22,10 +18,9 @@
 <c:set var="isEdit" value="<%= roomIdStr != null %>"/>
 
 <h2 class="page-title">${isEdit ? '객실 수정' : '새 객실 등록'}</h2>
-<div style="max-width:800px;">   <%-- 화면 전체가 폼이라 카드로 감싸지 않음 --%>
-	<%-- 사진 파일을 보내려면 enctype="multipart/form-data" 가 꼭 필요 (수업 movieuploadform 과 같음) --%>
-	<form action="roomSave.jsp" method="post" enctype="multipart/form-data" onsubmit="return checkForm(this)">
-		<input type="hidden" name="roomId" value="${room.roomId}">
+<div style="max-width:800px;">
+	<form action="roomSave.jsp" method="post" enctype="multipart/form-data" onsubmit="return checkForm(this)">   <%-- 사진 올리니까 multipart --%>
+		<input type="hidden" name="roomId" value="${room.roomId}">   <%-- 새 객실이면 0 --%>
 		<table class="form">
 			<tr><th>객실 유형</th><td><input type="text" name="roomType" value="${room.roomType}" placeholder="예) 디럭스"> <span class="muted">같은 유형은 크기·요금·인원을 똑같이 맞춰 주세요 (손님은 유형 + 전망으로 예약)</span></td></tr>
 			<tr><th>호실</th><td><input type="text" name="roomNo" value="${room.roomNo}" placeholder="예) 502호"></td></tr>
@@ -47,6 +42,7 @@
 			</tr>
 			<tr><th>편의시설</th><td><input type="text" name="amenities" class="full" value="${room.amenities}" placeholder="쉼표로 구분 예) WiFi,TV,욕조,거실"></td></tr>
 			<tr><th>객실 설명</th><td><textarea name="description"><c:out value="${room.description}"/></textarea></td></tr>
+			<%-- 사진은 DB 에 저장됨 --%>
 			<tr><th>사진</th>
 				<td>
 					<c:if test="${isEdit}">

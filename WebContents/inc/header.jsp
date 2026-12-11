@@ -1,19 +1,13 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%--
-	이용자 화면 공통 윗부분 (모든 이용자 페이지 맨 위에서 include)
-	  <%@ include file="/inc/header.jsp" %>
-	include 는 이 파일 내용을 그 페이지에 그대로 붙여넣는 것이라
-	여기서 만든 변수(ctx, loginId, loginName)를 include 한 페이지에서 바로 쓸 수 있다.
-	(그래서 include 한 페이지에서 같은 이름의 변수를 또 만들면 안 된다)
---%>
 <%
-	String ctx = request.getContextPath();                       // 예) /hotel
-	String loginId = (String) session.getAttribute("LOGIN");     // 로그인 안 했으면 null
+	// include 한 페이지에서도 쓰는 변수
+	String ctx = request.getContextPath();
+	String loginId = (String) session.getAttribute("LOGIN");
 	String loginName = (String) session.getAttribute("NAME");
 
-	// 관리자(admin)는 이용자 화면을 쓰지 않는다 → 어느 이용자 페이지로 들어와도 관리자 대시보드로 보냄
+	// 관리자는 이용자 화면 말고 대시보드로
 	if ("admin".equals(loginId)) {
 		response.sendRedirect(ctx + "/admin/index.jsp");
 		return;
@@ -41,11 +35,12 @@
 			<a href="<%= ctx %>/chat/chatbot.jsp">AI 상담</a>
 		</nav>
 		<div class="util">
-			<%-- 언어 바꾸기 (영어는 AI 번역) --%>
+			<%-- 언어 바꾸기 --%>
 			<span class="lang">
 				<a href="<%= ctx %>/lang/setLang.jsp?lang=ko" class="${sessionScope.LANG != 'en' ? 'on' : ''}">KO</a>
 				<a href="<%= ctx %>/lang/setLang.jsp?lang=en" class="${sessionScope.LANG == 'en' ? 'on' : ''}">EN</a>
 			</span>
+			<%-- 로그인 했는지에 따라 메뉴 다르게 --%>
 			<% if (loginId == null) { %>
 				<a href="<%= ctx %>/member/loginForm.jsp">로그인</a>
 				<a class="btn-line" href="<%= ctx %>/member/joinForm.jsp">회원가입</a>

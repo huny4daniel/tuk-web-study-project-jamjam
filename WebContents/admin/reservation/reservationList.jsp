@@ -3,7 +3,7 @@
 <%@ include file="/inc/adminHeader.jsp" %>
 <%
 	request.setCharacterEncoding("utf-8");
-	String status = request.getParameter("status");   // 비어 있으면 전체
+	String status = request.getParameter("status");
 	Connection conn = ConnectionProvider.getConnection();
 	List<Reservation> resList = null;
 	try {
@@ -15,6 +15,7 @@
 <c:set var="resList" value="<%= resList %>"/>
 
 <h2 class="page-title">예약 관리</h2>
+<%-- 상태별로 보기 --%>
 <div class="tabs">
 	<a href="reservationList.jsp" class="${empty param.status ? 'on' : ''}">전체</a>
 	<a href="reservationList.jsp?status=예약완료" class="${param.status == '예약완료' ? 'on' : ''}">예약완료</a>
@@ -43,12 +44,14 @@
 			<td>${res.payMethod}</td>
 			<td><span class="badge">${res.statusLabel}</span></td>
 			<td>
+				<%-- 숙박 끝난 건 취소 버튼 안 보임 --%>
 				<c:if test="${res.status == '예약완료' and not res.finished}">
 					<a class="btn btn-small btn-red" href="resCancel.jsp?resId=${res.resId}"
 					   onclick="return confirm('${res.resId}번 예약을 취소 처리하시겠습니까?')">취소 처리</a>
 				</c:if>
 			</td>
 		</tr>
+		<%-- 요청사항 있으면 밑에 한 줄 더 --%>
 		<c:if test="${not empty res.requestNote}">
 			<tr class="note-row"><td></td><td colspan="10" class="left"><span class="muted">요청사항 ·</span> <c:out value="${res.requestNote}"/></td></tr>
 		</c:if>

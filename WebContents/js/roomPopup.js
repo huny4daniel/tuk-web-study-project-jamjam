@@ -1,32 +1,23 @@
-/* =========================================================
-   객실 유형 정보 팝업 (inc/typeModal.jsp 와 같이 씀)
-   카드 목록을 감싼 칸에 data-type-popup 을 붙이면, 그 안의 카드를 눌렀을 때 바로 이동하지 않고 팝업을 띄운다.
-     data-type-popup="pay"      : 객실 예약 목록(roomList.jsp) - 팝업의 [예약하기] → 카드 주소(결제 화면)로 이동
-     data-type-popup="calendar" : 메인 인기 객실(index.jsp)    - 팝업의 [예약하기] → 팝업 안에 큰 달력 → 날짜 고르고 결제 화면으로
-                                  객실 유형 소개(typeList.jsp) 도 같음 (카드 대신 .tr-link 사진·이름)
-   data-type-calendar 를 붙인 링크(typeList.jsp 의 [예약하기]) : 객실 정보 팝업을 건너뛰고 바로 큰 달력 팝업
-   팝업 내용 : room/typeInfo.jsp (객실 정보), room/typeCalendar.jsp (달력) 을 fetch 로 불러와 넣는다.
-   ========================================================= */
+// 객실 카드 누르면 페이지 이동 대신 팝업으로 객실 정보 → 날짜 고르기
 (function () {
 	var modal = document.getElementById("typeModal");
 	if (!modal) return;
-	var ctx = modal.dataset.ctx;                     // 예) /hotel
+	var ctx = modal.dataset.ctx;
 	var body = document.getElementById("typeModalBody");
 	var dialog = modal.querySelector(".dialog");
 
-	// 카드 클릭 → 팝업 열기 (Ctrl/Shift 클릭 = 새 탭으로 열기는 그대로 둠)
+	// 카드 클릭 가로채기 (data-type-popup = calendar / pay)
 	var lists = document.querySelectorAll("[data-type-popup]");
 	for (var i = 0; i < lists.length; i++) {
 		lists[i].addEventListener("click", function (e) {
 			var a = e.target.closest(".card a, a.tr-link");
-			if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;   // Ctrl 클릭은 새 탭으로 그냥 열리게
 			e.preventDefault();
 			openTypeInfo(a.href, this.dataset.typePopup);
 		});
 	}
 
-	// [예약하기] 바로가기 (객실 유형 소개 typeList.jsp) : 메인 인기 객실 팝업의 [예약하기] 와 같은 달력 팝업을 바로 연다
-	//   달력의 [‹ 객실 정보] 를 누르면 객실 정보 팝업으로 (메인과 같은 흐름)
+	// 객실 유형 페이지 [예약하기] 는 바로 달력으로
 	var calLinks = document.querySelectorAll("[data-type-calendar]");
 	for (var k = 0; k < calLinks.length; k++) {
 		calLinks[k].addEventListener("click", function (e) {
@@ -38,62 +29,60 @@
 		});
 	}
 
-	// 주소의 ?roomType=..&checkIn=.. 부분만 떼어 냄
+	// 링크의 ?roomType=... 부분만
 	function queryOf(href) {
 		var q = href.indexOf("?");
 		return q < 0 ? "" : href.substring(q);
 	}
 
-	// 영어 화면인가? (영어면 inc/translate.jsp 가 html lang="en" 으로 바꾸고 jamjamTranslate 를 만들어 둔다)
 	function isEnPage() {
 		return document.documentElement.lang == "en";
 	}
-	// 팝업에 넣은 한글을 영어로 (영어 화면일 때만, 페이지 번역과 같은 캐시·규칙 사용)
+	// 영어 모드면 팝업 내용도 번역
 	function translatePopup() {
 		if (window.jamjamTranslate) jamjamTranslate(body);
 	}
 
-	// 조각 페이지를 불러와 팝업에 넣는다
-	function load(url, done) {
+	// JSP 조각을 불러와서 팝업 안에 넣기
+	async function load(url, done) {
 		body.innerHTML = '<div class="loading">' + (isEnPage() ? "Loading…" : "불러오는 중…") + '</div>';
 		dialog.scrollTop = 0;
-		fetch(url)
-			.then(function (res) { return res.text(); })
-			.then(function (html) {
-				body.innerHTML = html;
-				dialog.scrollTop = 0;
-				if (done) done();
-				translatePopup();   // done() 이 그린 달력·인원 칸까지 넣은 뒤 번역
-			})
-			.catch(function () {
-				body.innerHTML = '<div class="loading">' + (isEnPage() ? "Could not load the information. Please try again later."
-						: "정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.") + '</div>';
-			});
+		try {
+			const response = await fetch(url);
+			if (!response.ok) throw new Error("load failed");
+			const html = await response.text();
+			body.innerHTML = html;
+			dialog.scrollTop = 0;
+			if (done) done();
+			translatePopup();
+		} catch (error) {
+			body.innerHTML = '<div class="loading">' + (isEnPage() ? "Could not load the information. Please try again later."
+					: "정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.") + '</div>';
+		}
 	}
 
-	// ① 객실 정보 팝업
+	// 객실 정보 팝업
 	function openTypeInfo(cardHref, mode) {
 		modal.classList.add("on");
 		document.body.classList.add("modal-open");
 		load(ctx + "/room/typeInfo.jsp" + queryOf(cardHref), function () {
 			var btn = document.getElementById("tiReserve");
 			if (!btn) return;
-			btn.href = cardHref;   // 새 탭으로 열 때를 위한 주소
+			btn.href = cardHref;
 			btn.addEventListener("click", function (e) {
 				e.preventDefault();
-				// 팝업에서 보고 있던 전망 → 결제 화면에서 기본으로 선택 (prefView)
 				var on = body.querySelector(".ti-view.on");
-				var pref = on ? "&prefView=" + encodeURIComponent(on.dataset.view) : "";
-				if (mode == "calendar") {
-					openCalendar(cardHref, pref);   // 메인 : 팝업 안 달력에서 날짜 고르기
-				} else {
-					location.href = cardHref + pref; // 목록 : 결제 화면(마감이면 객실 상세)으로
+				var pref = on ? "&prefView=" + encodeURIComponent(on.dataset.view) : "";   // 고른 전망 넘김
+				if (mode == "calendar") {   // 메인·유형 목록 : 달력으로
+					openCalendar(cardHref, pref);
+				} else {   // 객실 목록(날짜 이미 고름) : 바로 결제 화면
+					location.href = cardHref + pref;
 				}
 			});
 		});
 	}
 
-	// ② 날짜 고르기 (큰 달력)
+	// 날짜 고르기 팝업
 	function openCalendar(cardHref, pref) {
 		load(ctx + "/room/typeCalendar.jsp" + queryOf(cardHref) + pref, function () {
 			startCalendar(function () { openTypeInfo(cardHref, "calendar"); });
@@ -105,6 +94,7 @@
 		document.body.classList.remove("modal-open");
 		body.innerHTML = "";
 	};
+	// 바깥 어두운 곳 누르거나 Esc 면 닫기
 	modal.addEventListener("click", function (e) {
 		if (e.target == modal) closeTypeInfo();
 	});
@@ -112,7 +102,7 @@
 		if (e.key == "Escape" && modal.classList.contains("on")) closeTypeInfo();
 	});
 
-	// 팝업 안 전망 버튼 : 큰 사진을 그 전망 사진으로 바꾼다
+	// 전망 버튼 누르면 사진 바꾸기
 	window.showView = function (btn) {
 		document.getElementById("tiPhoto").src = btn.dataset.src;
 		var all = body.querySelectorAll(".ti-view");
@@ -120,13 +110,11 @@
 		btn.classList.add("on");
 	};
 
-	/* ---------- 달력 (객실 상세 roomDetail.jsp 의 달력과 같은 규칙) ----------
-	   그 날 밤 이 유형에서 인원이 맞는 방이 모두 찼으면 '마감'.
-	   체크인 ~ 체크아웃 동안 계속 비어 있는 방이 하나라도 있어야 고를 수 있다 (중간에 방을 옮기지 않도록). */
+	// 팝업 달력 (roomDetail.jsp 달력이랑 같은 방식)
 	function startCalendar(goBack) {
-		var data = JSON.parse(document.getElementById("tcData").textContent);
-		var rooms = data.rooms;      // [ {id: 3, cap: 3}, ... ]
-		var booked = data.booked;    // [ {roomId: 3, checkIn: "2026-12-24", checkOut: "2026-12-26"}, ... ]
+		var data = JSON.parse(document.getElementById("tcData").textContent);   // typeCalendar.jsp 가 넣어준 JSON
+		var rooms = data.rooms;
+		var booked = data.booked;
 		var f = document.getElementById("tcForm");
 		var isEn = data.en;
 		var WEEK = isEn ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
@@ -145,6 +133,7 @@
 			}
 			return false;
 		}
+		// 인원이 들어가는 방 중에 비어 있는 방이 하나라도 있으면
 		function hasFreeRoom(checkIn, checkOut) {
 			var guests = Number(f.guests.value);
 			for (var i = 0; i < rooms.length; i++) {
@@ -187,11 +176,10 @@
 			showSummary();
 		}
 
-		// 아래 줄 : 고른 기간 · 몇 박 · 예상 금액
+		// 아래쪽 요약 + 결제 버튼 켜고 끄기
 		function showSummary() {
 			var box = document.getElementById("tcSummary");
 			var btn = document.getElementById("tcSubmit");
-			// 이 줄은 날짜를 누를 때마다 다시 쓰므로 번역 스크립트 대신 여기서 영어 문구를 고른다 (isEn)
 			if (Number(f.guests.value) > data.maxGuests) {
 				box.innerHTML = isEn ? "This room fits up to " + data.maxGuests + " guests. Please reduce the number of guests or choose another room."
 						: "이 객실은 최대 " + data.maxGuests + "명까지 묵을 수 있습니다. 인원을 줄이거나 다른 객실을 골라 주세요.";
@@ -208,8 +196,8 @@
 				btn.disabled = true;
 				return;
 			}
-			var nights = Math.round((new Date(f.checkOut.value) - new Date(f.checkIn.value)) / 86400000);
-			var adults = Number(f.guests.value) - Number(f.children.value);   // 어린이는 인원 추가 요금 없음 → 성인 수로
+			var nights = Math.round((new Date(f.checkOut.value) - new Date(f.checkIn.value)) / 86400000);   // 박 수
+			var adults = Number(f.guests.value) - Number(f.children.value);
 			var extra = adults > data.baseGuests ? (adults - data.baseGuests) * data.extraPrice : 0;
 			var total = nights * (data.minPrice + extra);
 			box.innerHTML = "<b>" + f.checkIn.value + " ~ " + f.checkOut.value + "</b> · " + nights + (isEn ? " night(s)" : "박")
@@ -218,6 +206,7 @@
 			btn.disabled = false;
 		}
 
+		// 첫 클릭 체크인, 두 번째 체크아웃
 		document.getElementById("tcCalendar").addEventListener("click", function (e) {
 			var b = e.target.closest("button.day");
 			if (!b || b.disabled) return;
@@ -252,10 +241,9 @@
 		};
 		document.getElementById("tcBack").onclick = goBack;
 
-		// 인원 패널 연결 (fetch 로 넣은 HTML 이라 페이지가 열릴 때 연결되지 않았음, js/guestPicker.js)
-		if (window.setupGuestPickers) setupGuestPickers(f);
+		if (window.setupGuestPickers) setupGuestPickers(f);   // 팝업 안 인원 패널 붙이기
 
-		// 인원을 바꾸면 그 인원이 묵을 수 있는 방 기준으로 다시 계산 (고른 기간에 방이 없으면 날짜를 다시 고르게)
+		// 인원 바꿨는데 그 기간에 방 없으면 날짜 초기화
 		f.guests.onchange = function () {
 			if (f.checkIn.value != "" && f.checkOut.value != "" && !hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
 				alert(isEn ? "No rooms are left for this many guests in the selected period. Please choose the dates again." : "이 인원으로는 선택한 기간에 남은 방이 없습니다. 날짜를 다시 골라 주세요.");

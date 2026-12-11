@@ -11,7 +11,7 @@
 	} finally {
 		JdbcUtil.close(conn);
 	}
-	// 남의 예약이거나 아직 숙박이 끝나지 않았으면 마이페이지로 돌려보낸다
+	// 주소 직접 쳐서 들어와도 쓸 수 없는 예약이면 돌려보냄
 	if (res == null || !res.getUserId().equals(loginId) || !res.isReviewable()) {
 		response.sendRedirect("../mypage/myPage.jsp");
 		return;
@@ -41,7 +41,7 @@
 </div>
 <script>
 	function checkForm(f) {
-		if (f.content.value.trim() == "") {
+		if (f.content.value.trim() == "") {   // 공백만 쓴 것도 막기
 			alert("후기 내용을 입력하세요.");
 			return false;
 		}

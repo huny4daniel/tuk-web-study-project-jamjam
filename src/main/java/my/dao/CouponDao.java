@@ -1,15 +1,17 @@
 package my.dao;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 import my.model.Coupon;
 import my.util.JdbcUtil;
 
-// coupon 테이블 담당 DAO
+// 쿠폰 원본 (coupon 테이블)
 public class CouponDao {
 
+	// rs 한 줄 → Coupon
 	private Coupon makeCoupon(ResultSet rs) throws SQLException {
 		Coupon coupon = new Coupon();
 		coupon.setCouponCode(rs.getString("couponCode"));
@@ -21,6 +23,7 @@ public class CouponDao {
 		return coupon;
 	}
 
+	// 관리자 쿠폰 목록
 	public List<Coupon> selectAll(Connection conn) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -38,14 +41,15 @@ public class CouponDao {
 		return list;
 	}
 
-	// 받는 방법별 쿠폰 중 기간이 끝나지 않은 것 (회원가입 자동 지급, 쿠폰함 다운로드 목록)
+	// 발급 방식별로 기간 안 끝난 쿠폰만 (가입축하 / 다운로드)
 	public List<Coupon> selectByIssueType(Connection conn, String issueType) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Coupon> list = new ArrayList<Coupon>();
 		try {
-			pstmt = conn.prepareStatement("select * from coupon where issueType = ? and endDate >= curdate() order by endDate");
+			pstmt = conn.prepareStatement("select * from coupon where issueType = ? and endDate >= ? order by endDate");
 			pstmt.setString(1, issueType);
+			pstmt.setString(2, LocalDate.now().toString());   // 오늘 날짜
 			rs = pstmt.executeQuery();
 			while (rs.next()) {
 				list.add(makeCoupon(rs));
@@ -55,26 +59,6 @@ public class CouponDao {
 			JdbcUtil.close(pstmt);
 		}
 		return list;
-	}
-
-	// ★ 오늘 사용할 수 있는 쿠폰이면 쿠폰 정보, 없거나 기간이 아니면 null
-	public Coupon selectValid(Connection conn, String couponCode) throws SQLException {
-		PreparedStatement pstmt = null;
-		ResultSet rs = null;
-		Coupon coupon = null;
-		try {
-			pstmt = conn.prepareStatement(
-					"select * from coupon where couponCode = ? and curdate() between startDate and endDate");
-			pstmt.setString(1, couponCode);
-			rs = pstmt.executeQuery();
-			if (rs.next()) {
-				coupon = makeCoupon(rs);
-			}
-		} finally {
-			JdbcUtil.close(rs);
-			JdbcUtil.close(pstmt);
-		}
-		return coupon;
 	}
 
 	public void insert(Connection conn, Coupon coupon) throws SQLException {
@@ -94,6 +78,7 @@ public class CouponDao {
 		}
 	}
 
+	// 회원 쿠폰함에 복사된 건 그대로 남음
 	public void deleteByCode(Connection conn, String couponCode) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {

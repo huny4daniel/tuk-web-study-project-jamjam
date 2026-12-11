@@ -3,12 +3,12 @@
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
 <%
-	// 마이페이지 : 내 정보 + 내 예약 + 내가 쓴 리뷰
 	Connection conn = ConnectionProvider.getConnection();
 	Member member = null;
 	List<Reservation> resList = null;
 	List<Review> reviewList = null;
 	try {
+		// 내 정보, 예약, 리뷰 한 번에
 		member = new MemberDao().selectById(conn, loginId);
 		resList = new ReservationDao().selectByUser(conn, loginId);
 		reviewList = new ReviewDao().selectByUser(conn, loginId);
@@ -31,7 +31,7 @@
 		<a href="../member/memberUpdateForm.jsp">회원 정보 수정</a>
 	</div>
 
-	<!-- 내 정보 : 카드 없이 큰 이름 + 작은 연락처 -->
+	<%-- 내 정보 요약 --%>
 	<div class="profile">
 		<div>
 			<div class="who"><c:out value="${member.name}"/> 님<span>${member.userId}</span></div>
@@ -59,9 +59,9 @@
 						<c:if test="${not empty res.couponCode}"><br><span class="muted">쿠폰 ${res.couponCode}</span></c:if>
 					</td>
 					<td>${res.payMethod}</td>
-					<%-- 상태 글자와 버튼 표시 여부는 Reservation.java 의 메서드에서 if 문으로 계산해 둠 --%>
 					<td><span class="badge">${res.statusLabel}</span></td>
 					<td>
+						<%-- 버튼은 Reservation 메서드로 판단 (취소 가능 / 리뷰 가능) --%>
 						<c:if test="${res.cancelable}">
 							<a class="btn btn-small btn-red" href="../reserve/cancel.jsp?resId=${res.resId}"
 							   onclick="return confirm('예약을 취소하시겠습니까?')">예약 취소</a>
@@ -85,7 +85,7 @@
 			<div class="review">
 				<div class="head">
 					<b>${review.roomType}</b> ·
-					<span class="stars"><c:forEach begin="1" end="${review.rating}">★</c:forEach><c:forEach begin="${review.rating + 1}" end="5">☆</c:forEach></span>
+					<span class="stars"><c:forEach begin="1" end="${review.rating}">★</c:forEach><c:forEach begin="${review.rating + 1}" end="5">☆</c:forEach></span>   <%-- 별점만큼 ★, 나머지 ☆ --%>
 					· <fmt:formatDate value="${review.regDate}" pattern="yyyy-MM-dd"/>
 				</div>
 				<div class="pre"><c:out value="${review.content}"/></div>

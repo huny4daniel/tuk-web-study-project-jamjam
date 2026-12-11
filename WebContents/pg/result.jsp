@@ -1,9 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ include file="/inc/header.jsp" %>
-<%--
-	카드 결제가 실패·취소됐을 때 보여주는 화면 (my.pg.PaymentServlet 이 message, backUrl 을 담아 forward)
-	성공하면 이 화면 대신 예약 확인서(reserve/resDetail.jsp)로 바로 간다.
---%>
+<%-- 결제 실패/취소했을 때 보여주는 화면 (PaymentServlet 이 forward) --%>
 <div class="container narrow">
 	<span class="eyebrow">PAYMENT</span>
 	<h2 class="page-title">결제가 완료되지 않았습니다</h2>

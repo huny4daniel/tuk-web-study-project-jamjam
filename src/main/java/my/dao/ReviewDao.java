@@ -7,7 +7,7 @@ import java.util.List;
 import my.model.Review;
 import my.util.JdbcUtil;
 
-// review 테이블 담당 DAO
+// 리뷰
 public class ReviewDao {
 
 	private Review makeReview(ResultSet rs) throws SQLException {
@@ -59,15 +59,13 @@ public class ReviewDao {
 		return review;
 	}
 
-	// 목록 조회 공통 : where 뒤에 붙일 컬럼 이름과 값을 받아서 최근 순으로
-	//   예) selectList(conn, "roomId", 3)  -> 3번 객실의 리뷰
-	//   column 은 코드에서 정해서 넣는 값이므로 그대로 붙여도 안전 (수업 selectLike 의 target 과 같은 방식)
+	// column 은 밑에 메서드에서 정해진 값만 넘어옴
 	private List<Review> selectList(Connection conn, String column, String value) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Review> list = new ArrayList<Review>();
 		try {
-			if (column == null) {
+			if (column == null) {   // 관리자 전체 목록
 				pstmt = conn.prepareStatement("select * from review order by regDate desc");
 			} else {
 				pstmt = conn.prepareStatement("select * from review where " + column + " = ? order by regDate desc");
@@ -84,17 +82,16 @@ public class ReviewDao {
 		return list;
 	}
 
-	// 객실 상세 화면 : 그 객실 유형의 리뷰 (같은 유형의 모든 호실 리뷰를 모아서)
+	// 객실 상세 화면
 	public List<Review> selectByRoomType(Connection conn, String roomType) throws SQLException {
 		return selectList(conn, "roomType", roomType);
 	}
 
-	// 마이페이지 : 내가 쓴 리뷰
+	// 마이페이지 내 리뷰
 	public List<Review> selectByUser(Connection conn, String userId) throws SQLException {
 		return selectList(conn, "userId", userId);
 	}
 
-	// 관리자 : 전체 리뷰
 	public List<Review> selectAll(Connection conn) throws SQLException {
 		return selectList(conn, null, null);
 	}

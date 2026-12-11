@@ -46,13 +46,15 @@ hotel/
 ├─ db/room_option.sql            쓰고 있는 DB 를 객실 유형 예약 방식으로 변경 (조식·반려동물 컬럼 삭제, 유형별 요금 통일, FAQ 갱신)
 ├─ db/pay_card.sql               쓰고 있는 DB 에 결제수단 기능만 추가
 ├─ db/children.sql               쓰고 있는 DB 에 어린이 인원 컬럼(reservation.children)만 추가
-├─ doc/수업 범위 밖 코드 정리.md  수업(pro0928)에 없는 문법·구조가 어디 있고 왜 남겼는지 (학습 자료용 메모)
+├─ doc/프로젝트 학습 자료.pdf     PART 1 구조·흐름·객체 관계 + 기능별 동작 원리(필수) + PART 2 수업 밖 개념 (원본 .html)
+├─ doc/발표 준비 자료.pdf        어필 포인트, 오해 방지 설명, 예상 질문, 시연 순서, 예시 대본 (원본 .html)
 ├─ src/main/java/
 │   ├─ pool.jocl                 DB 접속 정보 (수업과 동일, DB 이름만 hotel)
 │   └─ my/
 │       ├─ util/                 ConnectionProvider, DBCPInit, JdbcUtil  (수업 파일 그대로)
 │       ├─ model/                테이블 한 줄을 담는 클래스 (Member, Room, Reservation ...)
 │       ├─ ai/                   Ollama AI 연결 (수업 OllamaClient 와 같은 방식)
+│       ├─ pg/                   토스페이먼츠 결제 승인 (수업 pg/PaymentServlet 과 같은 방식)
 │       └─ dao/                  SQL 을 실행하는 클래스 (MemberDao, RoomDao ...)
 └─ WebContents/
     ├─ css/style.css             전체 디자인 (파일 하나)
@@ -68,6 +70,7 @@ hotel/
     ├─ member/                   회원가입, 아이디 중복확인, 로그인/로그아웃, 정보 수정, 회원 탈퇴
     ├─ room/                     객실 유형 목록(날짜·인원), 객실 유형 상세(예약 달력·리뷰), 객실 유형 소개(typeList.jsp)
     ├─ reserve/                  결제 화면(payForm), 예약 처리, 예약 확인서(resDetail), 예약 취소
+    ├─ pg/                       토스페이먼츠 결제창(checkout.jsp), 결제 실패 안내(result.jsp)
     ├─ mypage/                   마이페이지 (내 예약, 내 리뷰, 쿠폰함, 투숙객, 결제수단)
     ├─ review/                   리뷰 쓰기 폼 / 등록 처리
     ├─ qna/                      1:1 문의 목록·작성 / 등록 처리
@@ -77,7 +80,7 @@ hotel/
     ├─ lang/                     언어 바꾸기, 영어 번역 처리(JSON)
     ├─ admin/                    관리자 화면 (기능별 하위 폴더)
     │   ├─ index.jsp             대시보드
-    │   ├─ room/                 객실 등록·수정·삭제
+    │   ├─ room/                 객실 등록·수정·삭제 (목록은 10실씩 페이징)
     │   ├─ reservation/          예약 현황, 예약 취소
     │   ├─ coupon/               할인 쿠폰
     │   ├─ qna/                  1:1 문의 답변
@@ -123,7 +126,7 @@ JSP (화면)  ──>  DAO (SQL 실행)  ──>  MySQL
 | 테이블 | 내용 | 핵심 컬럼 |
 |---|---|---|
 | member | 회원 | userId (admin 이면 관리자) |
-| room | 객실 | roomType, roomNo, roomSize(평, 화면에는 ㎡ 도 같이 표시), viewType(전망 : 오션뷰/시티뷰/파크뷰), price, discountRate(객실 할인율), capacity(최대 인원), baseGuests(기준 인원), extraPrice(1인 추가 요금), bedCount, breakfast, pet, amenities, photo(LONGBLOB), photoType, **avgRating, reviewCount, resCount**(수업 freq 처럼 update 로 갱신) |
+| room | 객실 | roomType, roomNo, roomSize(평, 화면에는 ㎡ 도 같이 표시), viewType(전망 : 오션뷰/시티뷰/파크뷰), price, discountRate(객실 할인율), capacity(최대 인원), baseGuests(기준 인원), extraPrice(1인 추가 요금), bedCount, amenities, photo(LONGBLOB), photoType, **avgRating, reviewCount, resCount**(수업 freq 처럼 update 로 갱신) |
 | reservation | 예약 | roomId, **roomType, roomNo**(예약할 때 같이 저장 → join 불필요), userId, checkIn, checkOut, totalPrice, couponCode, payMethod, payDetail(카드사·할부, 입금자명 등), requestNote(고객 요청사항), guestName·guestPhone(실제 투숙객), status('예약완료'/'취소'), **reviewed**(리뷰 썼으면 1) |
 | review | 리뷰 | resId(예약 1건당 1개), roomId, roomType, rating(1~5), content |
 | coupon | 쿠폰 종류 | couponCode, couponName, discountRate, startDate ~ endDate, issueType(가입축하/다운로드/관리자지급) |
@@ -143,19 +146,21 @@ JSP (화면)  ──>  DAO (SQL 실행)  ──>  MySQL
 | 1) 회원 관리 | member/*, inc/loginCheck.jsp, inc/adminCheck.jsp | 로그인 성공 시 `session.setAttribute("LOGIN", 아이디)`. 아이디가 admin 이면 관리자. 관리자는 header.jsp·loginCheck.jsp 에서 관리자 대시보드로 보내서 이용자 화면을 쓰지 않음 |
 | 2) 객실 관리 | admin/room/roomList, roomForm, roomSave, roomDelete | 등록·수정 폼 하나를 같이 씀. 사진은 cos.jar 로 받아 byte 배열로 읽어서 **DB에 저장** |
 | 객실 사진 출력 | room/photo.jsp, RoomDao.selectPhoto(), Room.getTypeImage()/getViewImage() | `<img src=".../room/photo.jsp?roomId=3">` → 관리자가 올린 사진이 DB 에 있으면 그 바이트를 그대로 내보내고, 없으면 유형·전망에 맞는 `images/rooms/유형-전망.png` 로 보냄(그 전망 그림이 없으면 같은 유형 다른 전망, 모르는 유형이면 noimage.svg) |
-| 3) 객실 조회·검색 | room/roomList.jsp, RoomDao.WHERE / setSearch() | ? 10개짜리 고정 SQL 하나. 조건을 안 고르면 항상 참이 되는 값을 넣음 (예: `breakfast >= 0`). 날짜를 넣으면 그 기간에 예약된 객실은 `not in` 으로 뺌 |
+| 3) 객실 조회·검색 | room/roomList.jsp, RoomDao.selectTypes(), RoomType | 날짜·인원으로 검색. 그 기간에 예약이 있는 객실 번호를 먼저 읽고(selectBookedRoomIds), 객실을 유형별로 묶으면서 빈 방 수를 셈. 최대 인원이 모자란 객실은 뺌 |
+| 3) 페이징 | admin/room/roomList.jsp, RoomDao.selectCount() / selectPage() | 수업 catalogPaging 방식. `count(*)` 로 전체 수 → 페이지 수 = 전체 / 10 (나머지 있으면 +1) → `limit (페이지-1)×10, 10` 으로 그 페이지만 읽음 |
 | SOLD OUT 표시 | room/roomList.jsp, inc/typeCard.jsp, RoomDao.selectTypes(), RoomType | 그 기간에 예약이 있는 객실을 빼고 유형별 남은 객실 수를 셈 → 남은 방이 0이면 카드에 SOLD OUT. 객실 상세 달력은 그 날 밤 유형의 모든 방이 찼을 때만 마감 |
-| 예약 현황 달력 | room/roomDetail.jsp, ReservationDao.selectBookedByRoom() | 객실의 앞으로의 예약을 JS 배열로 넘겨 두 달 달력을 그림. 예약된 밤은 줄 긋기, 날짜를 누르면 체크인 → 체크아웃 순서로 예약 폼에 들어감. 예약 폼의 날짜 칸도 메인과 같은 기간 선택 달력(js/rangePicker.js)을 쓰고, 마감된 날은 고를 수 없음. 객실 예약(목록) 화면 검색창도 같은 달력 |
+| 예약 현황 달력 | room/roomDetail.jsp, ReservationDao.selectBookedByType() | 그 유형 객실들의 앞으로의 예약을 JS 배열로 넘겨 두 달 달력을 그림. 예약된 밤은 줄 긋기, 날짜를 누르면 체크인 → 체크아웃 순서로 예약 폼에 들어감. 예약 폼의 날짜 칸도 메인과 같은 기간 선택 달력(js/rangePicker.js)을 쓰고, 마감된 날은 고를 수 없음. 객실 예약(목록) 화면 검색창도 같은 달력 |
 | 객실 유형 소개 | room/typeList.jsp, Room.getRecommend(), js/roomPopup.js (data-type-calendar) | 상단 메뉴 [객실 유형]. 모든 객실 유형을 한 줄씩(사진, 설명, 추천 대상, 인원·침대·전망, 1박 요금) 보여줌. 추천 대상은 DB 에 저장하지 않고 침대·인원·편의시설로 정함. 오른쪽 아래 [예약하기]는 메인 인기 객실 팝업의 [예약하기]와 같은 흐름(팝업 큰 달력 → 결제 화면), 사진·이름을 누르면 객실 정보 팝업 |
 | 인원 선택 패널 | js/guestPicker.js (index.jsp, room/roomList.jsp, room/roomDetail.jsp, room/typeCalendar.jsp) | 인원 칸을 누르면 [−] [+] 로 성인(1명 이상)·어린이 수를 고르는 패널이 열림(합쳐 최대 5명). [완료] 로 저장, [취소]·Esc 는 되돌림. 서버로는 hidden 칸 guests(총 인원)·children(어린이 수)로 보냄 |
-| 뷰(전망) 추천 | index.jsp 의 VIEW GUIDE, RoomDao.selectBestByView() | 전망별 설명·추천 시간대와 그 전망에서 평점이 가장 높은 객실을 추천. 전망은 결제 화면 [객실 옵션]에서 고름 |
-| 4) 정렬 | RoomDao.makeOrderBy() | 가격 / 평점 / 인기(예약 수) 컬럼으로 order by. 예약 수는 `updateResCount()`(수업 updateFreq 와 같음), 평점은 `addRating()` 으로 갱신 |
-| 5) 예약 + 중복 방지 | reserve/payForm.jsp → reserve.jsp → resDetail.jsp, inc/reserveCheck.jsp, ReservationDao.countOverlap() | 결제 화면과 처리 페이지가 같은 검사·금액 계산 조각(reserveCheck)을 include → 화면 금액과 저장 금액이 항상 같고, 처리 페이지에서 한 번 더 검사. 모의 결제(카드사·할부 / 계좌이체 입금자, 현장결제는 없음)와 취소 규정 동의.  겹치는 조건 : `기존 체크인 < 새 체크아웃 AND 기존 체크아웃 > 새 체크인`. 같은 날 체크아웃·체크인은 허용 |
+| 뷰(전망) 안내 | index.jsp 의 VIEW GUIDE | 전망(오션·파크·시티)별 설명과 추천 시간대 안내. 전망은 결제 화면 [객실 옵션]에서 고름 |
+| 4) 정렬 | room/roomList.jsp 의 정렬 선택, RoomType.sortForList() | 가격 낮은 순 / 가격 높은 순 / 평점 높은 순 / 인기순(예약 수). 남은 방이 있는 유형이 항상 먼저. 정렬 값은 RoomType.SORTS 에 있는 것만 허용. 예약 수는 `updateResCount()`(수업 updateFreq 와 같음), 평점은 `addRating()` 으로 갱신 |
+| 5) 예약 + 중복 방지 | reserve/payForm.jsp → reserve.jsp → resDetail.jsp, inc/reserveCheck.jsp, ReservationDao.countOverlap() | 결제 화면과 처리 페이지가 같은 검사·금액 계산 조각(reserveCheck)을 include → 화면 금액과 저장 금액이 항상 같고, 처리 페이지에서 한 번 더 검사. 결제(일반결제 = 토스페이먼츠 / 간편결제 = 등록 카드 / 계좌이체)와 취소 규정 동의.  겹치는 조건 : `기존 체크인 < 새 체크아웃 AND 기존 체크아웃 > 새 체크인`. 같은 날 체크아웃·체크인은 허용 |
 | 예약 취소 | reserve/cancel.jsp (이용자), admin/reservation/resCancel.jsp (관리자) | 이용자는 체크인 전까지만 취소 가능 |
 | 디지털 쿠폰 | mypage/coupon.jsp(쿠폰함·받기), couponDown.jsp, admin/coupon/couponIssue.jsp, MemberCouponDao, inc/reserveCheck.jsp | 쿠폰 번호 입력 대신 쿠폰함에서 고름. 가입 시 자동 지급 / 쿠폰함에서 다운로드 / 관리자 지급(개인·전체). 결제 시 본인·미사용·기간 재검사 → 예약하면 used=1, 예약 취소하면 쿠폰 반환 |
 | 투숙객 등록 | mypage/guest.jsp(+guestSave, guestDelete), reserve/payForm.jsp, GuestDao | 마이페이지에 투숙객을 등록(최대 10명) → 결제 화면에서 본인/등록 투숙객/직접 입력을 고르면 이름·연락처가 채워짐. 직접 입력한 투숙객은 [저장] 체크 시 목록에 추가. 예약에 투숙객 이름·연락처 저장, 확인서와 관리자 화면에 표시. 회원 탈퇴 시 함께 삭제 |
 | 객실 유형 예약 + 옵션 + 자동 배정 | room/roomList.jsp → reserve/payForm.jsp, inc/reserveCheck.jsp, RoomType, Room.viewPrice(), Room.BREAKFAST_PRICE | 메인에서 날짜·인원 → 객실 유형 선택(필터 없음) → 결제 화면 [객실 옵션]에서 전망(시티뷰 기본 / 파크뷰 +20,000 / 오션뷰 +50,000, 1박)과 조식(포함이면 투숙 인원 전원 1인 1박 +20,000, 어린이는 반값)을 고름. 유형에 없거나 남은 방이 없는 전망은 고를 수 없음. 결제하면 그 유형·전망의 빈 방 중 호실 번호가 가장 낮은 방을 자동 배정(order by length(roomNo), roomNo). 결제 화면 금액(expectTotal)과 처리 시점 금액이 다르면 다시 확인하게 함. 조식 인원·금액은 reservation.breakfastCount / breakfastPrice 에 저장. 기존 DB 에는 db/room_option.sql 실행 |
-| 결제 카드 등록 | mypage/card.jsp(+cardSave, cardDefault, cardDelete), reserve/payForm.jsp, reserve.jsp, PayCardDao | 마이페이지에 카드를 등록(최대 5장, 첫 카드는 자동으로 기본) → 결제 화면에서 등록 카드(기본 카드가 먼저 선택됨)를 골라 [결제하기]. 본인 카드인지 서버에서 확인. [다른 카드]는 카드사와 카드 번호를 직접 입력. 모의 결제라 카드 번호는 끝 4자리만 서버로 보내고 저장. 회원 탈퇴 시 함께 삭제. 기존 DB 에는 db/pay_card.sql 실행 |
+| 토스페이먼츠 결제 (일반결제) | reserve/reserve.jsp → pg/checkout.jsp → my/pg/PaymentServlet.java (/pg/success, /pg/fail), my/pg/PendingOrder.java | 수업 PG 예제와 같은 흐름. 검사를 마친 예약을 DB 에 넣지 않고 결제 대기 주문(PendingOrder)으로 세션에 저장 → 결제창(테스트 키) → 인증 성공이면 서버가 금액·주문번호 확인 후 승인 API(시크릿 키, Basic 인증) 호출 → 승인되면 그때 예약 저장. 승인 직전·직후에 빈 방을 다시 확인하고, 저장에 실패하면 결제 취소 API 로 되돌림 |
+| 간편결제 (등록 카드) | mypage/card.jsp(+cardSave, cardDefault, cardDelete), reserve/payForm.jsp, reserve.jsp, PayCardDao | 마이페이지에 카드를 등록(최대 5장, 첫 카드는 자동으로 기본) → 결제 화면에서 카드를 넘겨 고르고 [결제하기] → 결제창 없이 바로 예약 저장(모의 결제, 일시불). 본인 카드인지 서버에서 확인. 카드 번호는 끝 4자리만 저장. 회원 탈퇴 시 함께 삭제. 기존 DB 에는 db/pay_card.sql 실행 |
 | 고객 요청사항 | reserve/payForm.jsp, reserve.jsp, resDetail.jsp, admin/index.jsp, admin/reservation/reservationList.jsp | 결제 화면에서 자주 쓰는 요청 버튼 + 직접 입력 → reservation.requestNote 에 저장, 확인서와 관리자 화면(대시보드 오늘 체크인, 예약 관리)에 표시 |
 | 6) 할인 | 객실 할인율(room.discountRate) + 디지털 쿠폰(coupon → member_coupon) | 금액 = 1박 요금 × 박 수 × (100 − 쿠폰 할인율) / 100 |
 | 인원별 요금 | Room.getNightPrice(), Room.breakfastPerNight(), inc/reserveCheck.jsp, roomDetail.jsp 의 nightPrice() | 1박 요금 = 객실 할인가 + (성인 수 − 기준 인원, 0 미만이면 0) × 1인 추가 요금. 어린이(만 12세 이하)는 인원 추가 요금 없음, 조식은 반값(Room.CHILD_BREAKFAST_PRICE). 객실 최대 인원은 성인 + 어린이로 검사. reservation.guests 는 총 인원, children 은 그중 어린이 수 |

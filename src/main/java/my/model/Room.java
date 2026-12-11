@@ -1,20 +1,16 @@
 package my.model;
 
-// 객실 정보 (room 테이블 한 줄 + 목록 화면용 통계값)
+// 객실 한 개 (room 테이블 한 줄) + 화면에서 쓰는 계산들
 public class Room {
-	// 조식 옵션 : 결제 화면에서 [조식 포함]을 고르면 1인 1박 이 가격이 더해진다 (가격을 바꾸려면 여기만 고치면 됨)
-	public static final int BREAKFAST_PRICE = 20000;
-	// 어린이 조식은 성인의 반값 (어린이는 숙박 인원 추가 요금이 없고, 조식만 반값)
-	public static final int CHILD_BREAKFAST_PRICE = BREAKFAST_PRICE / 2;
+	public static final int BREAKFAST_PRICE = 20000;   // 조식 1인 1박
+	public static final int CHILD_BREAKFAST_PRICE = BREAKFAST_PRICE / 2;   // 어린이는 반값
 
-	// 조식 1박 금액 = 성인 수 x 성인 조식 요금 + 어린이 수 x 어린이 조식 요금
-	//   예) 성인 2명 + 어린이 1명 -> 2 x 20,000 + 1 x 10,000 = 50,000원 (1박)
 	public static int breakfastPerNight(int adults, int children) {
 		return adults * BREAKFAST_PRICE + children * CHILD_BREAKFAST_PRICE;
 	}
 
-	// 전망 옵션 : 전망별 1박 추가 요금 (시티뷰 기본). 결제 화면에서 전망을 고르면 객실 요금에 더해진다
-	public static final String[] VIEW_TYPES = { "시티뷰", "파크뷰", "오션뷰" };   // 화면에 보여주는 순서 (싼 것부터)
+	// 전망 추가 요금 (시티뷰는 기본)
+	public static final String[] VIEW_TYPES = { "시티뷰", "파크뷰", "오션뷰" };
 	public static int viewPrice(String viewType) {
 		if ("오션뷰".equals(viewType)) return 50000;
 		if ("파크뷰".equals(viewType)) return 20000;
@@ -24,23 +20,22 @@ public class Room {
 	private int roomId;
 	private String roomType;
 	private String roomNo;
-	private int roomSize;       // 객실 크기 (평)
+	private int roomSize;
 	private int price;
 	private int discountRate;
 	private int capacity;
-	private int baseGuests;     // 기준 인원 (이 인원까지는 기본 요금)
-	private int extraPrice;     // 기준 인원을 넘는 1명당 1박 추가 요금
+	private int baseGuests;
+	private int extraPrice;
 	private int bedCount;
-	private String viewType;    // 전망 (오션뷰 / 시티뷰 / 파크뷰)
+	private String viewType;
 	private String amenities;
 	private String description;
-	private byte[] photoData;   // 사진 파일 내용 그대로 (DB 의 LONGBLOB)
-	private String photoType;   // 사진 종류 (image/jpeg, image/png ...)
-	// 아래 3개는 테이블 컬럼이 아니라 select 할 때 계산해서 채우는 값
+	private byte[] photoData;
+	private String photoType;
 	private double avgRating;
 	private int reviewCount;
 	private int resCount;
-	private boolean singleView;  // 이 객실 유형에 전망이 한 종류뿐인가? (그러면 전망 추가 요금 없음)
+	private boolean singleView;   // 유형에 전망이 하나뿐이면 전망 요금 안 받음
 
 	public int getRoomId() {
 		return roomId;
@@ -66,7 +61,7 @@ public class Room {
 	public void setRoomSize(int roomSize) {
 		this.roomSize = roomSize;
 	}
-	// 평 -> 제곱미터 (1평 = 약 3.3058㎡, 반올림) : JSP 에서 ${room.roomSizeM2}
+	// 평 → ㎡
 	public int getRoomSizeM2() {
 		return (int) Math.round(roomSize * 3.3058);
 	}
@@ -155,7 +150,7 @@ public class Room {
 		this.resCount = resCount;
 	}
 
-	// 주소에 붙일 객실 유형 이름 (한글·띄어쓰기를 %EB%94... 로 바꿈) : JSP 에서 roomDetail.jsp?roomType=${room.typeParam}
+	// 주소에 한글 유형 넣을 때
 	public String getTypeParam() {
 		try {
 			return java.net.URLEncoder.encode(roomType, "UTF-8");
@@ -164,7 +159,6 @@ public class Room {
 		}
 	}
 
-	// 침대 표시 글자 : 한실 온돌처럼 침대가 없으면(0개) "온돌 (요)" (JSP 에서 ${room.bedLabel})
 	public String getBedLabel() {
 		if (bedCount == 0) {
 			return "온돌 (요)";
@@ -172,14 +166,11 @@ public class Room {
 		return "침대 " + bedCount + "개";
 	}
 
-	// 편의시설에 이 이름이 들어 있나? ("WiFi,TV,욕조" 에서 "욕조" 찾기)
 	public boolean hasAmenity(String name) {
 		return amenities != null && amenities.contains(name);
 	}
 
-	// ★ 추천 대상 (객실 유형 페이지 room/typeList.jsp 에서 ${type.room.recommend})
-	//   DB 에 따로 저장하지 않고 인원·침대·편의시설로 정한다 → 관리자가 객실 정보를 바꾸면 추천도 따라 바뀜
-	//   위에서부터 먼저 맞는 조건 하나를 쓴다 (특별한 시설 → 인원 순)
+	// 객실 소개에 나오는 "이런 분께 추천" 문구
 	public String getRecommend() {
 		if (bedCount == 0) {
 			return "바닥 생활이 편한 어르신 동반 가족, 한옥 감성을 좋아하는 분";
@@ -217,12 +208,11 @@ public class Room {
 		return "혼자 또는 둘이 떠나는 실속 여행";
 	}
 
-	// 할인이 적용된 1박 가격 (JSP에서 ${room.salePrice} 로 사용)
+	// 할인가
 	public int getSalePrice() {
 		return price * (100 - discountRate) / 100;
 	}
 
-	// 이 객실 전망의 1박 추가 요금 (JSP 에서 ${room.viewPrice})
 	public int getViewPrice() {
 		return viewPriceOf(viewType);
 	}
@@ -234,18 +224,16 @@ public class Room {
 		this.singleView = singleView;
 	}
 
-	// 이 객실 유형에서 그 전망을 고를 때의 1박 추가 요금
-	//   전망이 한 종류뿐인 유형(예 : 오션뷰만 있는 스위트)은 고를 전망이 없으므로 추가 요금 0원
 	public int viewPriceOf(String view) {
 		return singleView ? 0 : viewPrice(view);
 	}
 
-	// 전망 요금까지 더한 1박 가격 (인원 추가 요금 제외) : 목록·추천에 "1박 OO원~" 으로 보여주는 값
+	// 할인가 + 전망 요금
 	public int getViewSalePrice() {
 		return getSalePrice() + getViewPrice();
 	}
 
-	// 기준 인원을 넘는 사람 수 x 1인 추가 요금 (1박)
+	// 기준 인원 넘는 사람 수 × 1인 추가 요금
 	public int getExtraGuestPrice(int guests) {
 		int extraGuests = guests - baseGuests;
 		if (extraGuests < 0) {
@@ -254,18 +242,12 @@ public class Room {
 		return extraGuests * extraPrice;
 	}
 
-	// ★ 인원·전망에 따른 1박 요금 = 할인가 + 전망 추가 요금 + (기준 인원을 넘는 사람 수 x 1인 추가 요금)
-	//   예) 할인가 100,000원, 오션뷰(+50,000), 기준 2명, 추가 20,000원 -> 3명이면 170,000원
-	//   ※ 어린이는 인원 추가 요금이 없으므로 부르는 쪽에서 성인 수(guests - children)를 넘긴다
+	// 1박 요금 (guests 는 성인 수만 넘김)
 	public int getNightPrice(int guests) {
 		return getViewSalePrice() + getExtraGuestPrice(guests);
 	}
 
-	// ★ 기본 사진 : 관리자가 사진을 올리지 않은 객실(photo 가 NULL)은 images/rooms 의 그림을 쓴다.
-	//   파일 이름 = 객실 유형 영어 이름 + "-" + 전망 영어 이름 + ".png"   예) 디럭스 + 시티뷰 -> deluxe-city.png
-	//   room/photo.jsp 에서 이 이름으로 파일이 있는지 확인하고, 없으면 같은 유형의 다른 전망 그림을 찾는다.
-
-	// 객실 유형 -> 그림 파일 이름 앞부분 (목록에 없는 새 유형이면 null -> 기본 그림 noimage.svg)
+	// 사진 없을 때 보여줄 기본 그림 이름
 	public String getTypeImage() {
 		if ("스탠다드".equals(roomType)) return "standard";
 		if ("스탠다드 트윈".equals(roomType)) return "standard-twin";
@@ -282,7 +264,6 @@ public class Room {
 		return null;
 	}
 
-	// 전망 -> 그림 파일 이름 뒷부분
 	public String getViewImage() {
 		if ("오션뷰".equals(viewType)) return "ocean";
 		if ("파크뷰".equals(viewType)) return "park";

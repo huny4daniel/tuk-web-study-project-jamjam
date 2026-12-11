@@ -2,12 +2,6 @@
 <%@ page import="java.sql.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
-<%--
-	예약 확인서 (결제가 끝나면 여기로 오고, 마이페이지 예약번호를 눌러도 여기로 옴)
-	resDetail.jsp?resId=5         -> 확인서
-	resDetail.jsp?resId=5&done=1  -> 맨 위에 "예약이 완료되었습니다" 문구 추가
-	본인 예약만 볼 수 있다.
---%>
 <%
 	int resId = Integer.parseInt(request.getParameter("resId"));
 	Reservation res = null;
@@ -19,6 +13,7 @@
 	} finally {
 		JdbcUtil.close(conn);
 	}
+	// 남의 예약 번호 넣고 들어오면 돌려보냄
 	if (res == null || !res.getUserId().equals(loginId)) {
 		response.sendRedirect("../mypage/myPage.jsp");
 		return;
@@ -29,6 +24,7 @@
 
 <div class="container">
 	<div class="receipt">
+		<%-- 예약 직후에만 (done=1) --%>
 		<c:if test="${param.done == '1'}">
 			<div class="done">
 				<span class="eyebrow">THANK YOU</span>
@@ -48,6 +44,7 @@
 			<table class="form">
 				<tr><th>예약번호</th><td><b>${res.resId}</b> <span class="muted">· 예약일 <fmt:formatDate value="${res.resDate}" pattern="yyyy-MM-dd HH:mm"/></span></td></tr>
 				<tr><th>예약자</th><td><c:out value="${member.name}"/> <span class="muted">· <c:out value="${member.phone}"/></span></td></tr>
+				<%-- 투숙객 따로 안 적었으면 예약자 정보로 --%>
 				<tr><th>투숙객</th><td><c:out value="${empty res.guestName ? member.name : res.guestName}"/> <span class="muted">· <c:out value="${empty res.guestPhone ? member.phone : res.guestPhone}"/></span></td></tr>
 				<tr><th>객실</th><td>${res.roomType} ${res.roomNo}</td></tr>
 				<tr><th>체크인</th><td>${res.checkIn} <span class="muted">15:00 부터</span></td></tr>

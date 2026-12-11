@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>호텔 잠잠 - 프로젝트 학습 자료</title>
+<link rel="stylesheet" href="print.css">
+</head>
+<body>
+
+<h1>호텔 잠잠 프로젝트 학습 자료</h1>
+<p class="sub">팀 잠 좀 자자 (허영훈, 조성욱, 서민성) · 평가 : 기능 40% · 디자인 40% · 활용성 20%</p>
+
+<div class="box key">
+<b>이 자료 읽는 법</b>
+<ul style="margin:1.5mm 0 0 0">
+<li><b>PART 1 (필수)</b> : 발표 전에 팀원 모두 끝까지 익힌다. 기능마다 <b>한 줄 요약 → 흐름 → 코드 → 왜</b> 순서.</li>
+<li>각 장 끝의 <b>익히기 체크</b>는 자료를 보지 않고 입으로 설명할 수 있을 때까지 연습한다.</li>
+<li><b>PART 2 (여유 있을 때)</b> : 코드에 남은 수업 밖 문법. "이건 수업에 없던 건데?" 질문 대비.</li>
+<li>발표 멘트 · 오해 방지 · 예상 질문 · 대본은 「발표 준비 자료」.</li>
+</ul>
+</div>
+
+<div class="part">PART 1. 우리 프로젝트 완전히 이해하기<small>필수 · 왜 그렇게 만들었나 + 어떻게 동작하나</small></div>
+
+<h2><span class="no">1</span>한눈에 보기</h2>
+<ul>
+<li><b>무엇</b> : 호텔 하나가 직접 운영하는 <b>공식 예약 사이트</b> (여러 숙소를 중개하는 플랫폼이 아님)</li>
+<li><b>누가</b> : 관리자(호텔, 아이디 admin)와 이용자(회원). 화면 레이아웃부터 다르다.</li>
+<li><b>기술</b> : 수업과 같은 JSP + DAO(Model 1) + MySQL + Tomcat 9. 결제는 토스페이먼츠(테스트 키), 지도는 카카오맵, AI 는 Ollama.</li>
+</ul>
+
+<h3>예약 흐름은 두 갈래</h3>
+<div class="steps"><span class="lb">날짜 먼저</span><span class="s">메인 검색 (날짜·인원)</span><span class="ar">→</span><span class="s">객실 목록 (그 기간에 남은 유형)</span><span class="ar">→</span><span class="s end">결제 화면</span><span class="ar">→</span><span class="s">결제</span><span class="ar">→</span><span class="s">예약 확인서</span></div>
+<div class="steps"><span class="lb">방 먼저</span><span class="s">인기 객실 / [객실 유형]</span><span class="ar">→</span><span class="s">그 유형의 달력 (마감일 표시)</span><span class="ar">→</span><span class="s end">결제 화면</span><span class="ar">→</span><span class="s">결제</span><span class="ar">→</span><span class="s">예약 확인서</span></div>
+<div class="why"><span class="lb">왜 두 갈래로</span>
+<p>손님은 크게 두 부류다. <b>날짜가 정해진 손님</b>은 날짜부터, <b>"오션뷰 스위트에서 묵고 싶다"는 손님</b>은 방부터 고른다. 방 먼저 흐름은 그 유형의 예약 현황을 달력으로 보여 줘서, 날짜를 바꿔 가며 다시 검색할 필요가 없다. 두 흐름은 <b>같은 결제 화면, 같은 검사</b>(inc/reserveCheck.jsp)로 모이므로 규칙은 하나다.</p></div>
+
+<h2><span class="no">2</span>프로젝트 구조 : 파일 · 연결 · 흐름 · 객체</h2>
+<p class="lead">어떤 파일이 어디에 있고, 서로 어떻게 부르고, 요청 하나가 어떤 순서로 지나가는지. 이 장을 먼저 머리에 그려 두면 뒤의 기능 설명이 전부 이 그림 위에 얹힌다.</p>
+
+<h3>폴더 구조</h3>
+<pre>jamjam/  <i>(이클립스 프로젝트 이름 · 주소는 /hotel)</i>
+├─ WebContents/            <i>← 화면 (JSP · CSS · JS · 그림)</i>
+│   ├─ index.jsp           <i>메인</i>
+│   ├─ inc/                <i>여러 페이지가 include 하는 조각 (헤더 · 푸터 · 검사)</i>
+│   ├─ member/  mypage/    <i>가입 · 로그인 · 정보 수정 / 마이페이지 (예약 · 쿠폰 · 투숙객 · 카드)</i>
+│   ├─ room/               <i>객실 목록 · 상세 · 유형 · 팝업 조각 · 사진(photo.jsp)</i>
+│   ├─ reserve/  pg/       <i>결제 화면 · 예약 처리 · 확인서 / 토스 결제창</i>
+│   ├─ review/  qna/  faq/ <i>리뷰 · 1:1 문의 · 자주 묻는 질문</i>
+│   ├─ info/  chat/  lang/ <i>오시는 길 · 주변 / AI 상담 / 영어 번역</i>
+│   ├─ admin/              <i>관리자 화면 전부 (객실 · 예약 · 쿠폰 · 문의 · 리뷰 · 회원 · FAQ · AI)</i>
+│   ├─ css/style.css       <i>스타일은 이 한 파일</i>
+│   ├─ js/                 <i>달력(rangePicker) · 인원 패널(guestPicker) · 객실 팝업(roomPopup)</i>
+│   └─ WEB-INF/            <i>web.xml(DBCP 설정) · lib(수업 jar)</i>
+├─ src/main/java/my/       <i>← 자바 (JSP 가 부르는 쪽)</i>
+│   ├─ util/   <i>DB 연결 (수업 파일 그대로)</i>
+│   ├─ model/  <i>데이터 담는 객체</i>
+│   ├─ dao/    <i>SQL 실행</i>
+│   ├─ pg/     <i>토스페이먼츠 결제 승인</i>
+│   └─ ai/     <i>Ollama (챗봇 · 관리자 AI · 번역)</i>
+├─ db/         <i>hotel.sql (구조 + 샘플) · hotel_schema.sql (구조만)</i>
+└─ doc/        <i>학습 · 발표 자료</i></pre>
+
+<h3>층으로 보면 : 위에서 아래로만 부른다</h3>
+<div class="layers">
+<div class="row"><div class="k">브라우저</div><div class="v"><span class="c">HTML 화면</span><span class="c">js/ 위젯 (달력 · 인원 · 팝업)</span><span class="c">토스 결제창</span><span class="c">카카오맵</span></div></div>
+<div class="row"><div class="k">JSP</div><div class="v"><span class="c">화면 페이지 (xxxList, xxxForm)</span><span class="c">처리 페이지 (reserve, cancel …)</span><span class="c">inc/ 조각</span><span class="c">팝업 조각 (typeInfo, typeCalendar)</span></div></div>
+<div class="row"><div class="k">자바</div><div class="v"><span class="c">dao/ → model/ 로 담아 돌려줌</span><span class="c">pg/PaymentServlet</span><span class="c">ai/ → OllamaClient</span><span class="c">util/ (연결 빌리기 · 닫기)</span></div></div>
+<div class="row"><div class="k">밖</div><div class="v"><span class="c">MySQL (hotel DB)</span><span class="c">토스 승인 API</span><span class="c">Ollama (localhost:11435)</span></div></div>
+</div>
+<div class="why"><span class="lb">규칙 하나</span>
+<p>JSP 는 SQL 을 직접 쓰지 않고 DAO 만 부른다. DAO 는 화면을 모르고 Model 만 돌려준다. 그래서 "이 SQL 어디 있어?" → dao/, "이 계산 어디 있어?" → model/, "이 화면 어디 있어?" → WebContents/ 로 바로 찾는다.</p></div>
+
+<h3>include 연결 : 조각 하나를 여러 페이지가 같이 쓴다</h3>
+<table>
+<tr><th style="width:24%">조각 (inc/)</th><th style="width:38%">하는 일</th><th>쓰는 곳</th></tr>
+<tr><td>header.jsp · footer.jsp</td><td>위 메뉴 · 아래 정보. <b>ctx, loginId, loginName</b> 변수를 만들어 include 한 페이지가 같이 쓴다. admin 은 대시보드로 보냄</td><td>이용자 화면 전부</td></tr>
+<tr><td>loginCheck.jsp</td><td>로그인 안 했으면 로그인 화면으로</td><td>mypage/, reserve/, review/, qna/ …</td></tr>
+<tr><td>adminHeader.jsp (+adminCheck)</td><td>왼쪽 메뉴 레이아웃 + admin 아니면 쫓아냄</td><td>admin/ 전부</td></tr>
+<tr><td><b>reserveCheck.jsp</b></td><td>날짜 · 인원 · 남은 방 · 전망 배정 · 쿠폰 검사 + <b>금액 계산</b></td><td>payForm.jsp 와 reserve.jsp <b>둘 다</b> → 보여준 금액 = 저장 금액</td></tr>
+<tr><td>typeCard.jsp</td><td>객실 유형 카드 한 장</td><td>index.jsp, roomList.jsp</td></tr>
+<tr><td>typeModal.jsp</td><td>팝업 틀 (+ roomPopup.js)</td><td>index.jsp, roomList.jsp, typeList.jsp</td></tr>
+<tr><td>kakaoMap.jsp · translate.jsp</td><td>지도 키 + 길찾기 함수 / 영어 모드 번역 스크립트</td><td>location, tour / footer (영어일 때)</td></tr>
+</table>
+
+<h3>JS 와 JSP 연결</h3>
+<table>
+<tr><th style="width:24%">파일</th><th style="width:38%">붙는 곳 (표시)</th><th>JSP 와 주고받는 것</th></tr>
+<tr><td>rangePicker.js</td><td><code>data-range-picker</code> 폼</td><td>hidden <code>checkIn</code> · <code>checkOut</code> 에 'yyyy-MM-dd' 넣음. roomDetail 은 마감 판단 함수(rpBlocked)를 넘겨줌</td></tr>
+<tr><td>guestPicker.js</td><td><code>data-guest-picker</code></td><td>hidden <code>guests</code>(전체) · <code>children</code> 에 넣음</td></tr>
+<tr><td>roomPopup.js</td><td><code>data-type-popup</code> 카드 목록</td><td>fetch 로 <b>typeInfo.jsp</b> · <b>typeCalendar.jsp</b> 를 불러와 팝업에 넣음</td></tr>
+<tr><td>inc/translate.jsp</td><td>영어 모드 화면 전체</td><td>fetch 로 <b>lang/translate.jsp</b> 에 한글 목록을 보내고 영어 목록을 받음</td></tr>
+</table>
+
+<h3>예약 한 건이 지나가는 파일 순서</h3>
+<div class="steps"><span class="lb">날짜 먼저</span><span class="s">index.jsp<br><span class="muted small">날짜 · 인원 GET</span></span><span class="ar">→</span><span class="s">room/roomList.jsp<br><span class="muted small">RoomDao.selectTypes</span></span><span class="ar">→</span><span class="s end">reserve/payForm.jsp<br><span class="small">+ reserveCheck</span></span></div>
+<div class="steps"><span class="lb">방 먼저</span><span class="s">index / typeList 카드<br><span class="muted small">roomPopup.js 가 팝업</span></span><span class="ar">→</span><span class="s">typeInfo.jsp<br><span class="muted small">전망 고르기</span></span><span class="ar">→</span><span class="s">typeCalendar.jsp<br><span class="muted small">날짜 고르기</span></span><span class="ar">→</span><span class="s end">reserve/payForm.jsp</span></div>
+<div class="steps"><span class="lb">공통</span><span class="s end">payForm.jsp</span><span class="ar">→</span><span class="s">reserve/reserve.jsp (POST)<br><span class="muted small">reserveCheck 다시 + expectTotal 비교</span></span><span class="ar">→</span><span class="s">결제 방법에 따라 ↓</span></div>
+<div class="steps"><span class="lb">계좌 · 간편</span><span class="s">reserve.jsp</span><span class="ar">→</span><span class="s">ReservationDao.book</span><span class="ar">→</span><span class="s">resDetail.jsp?done=1</span></div>
+<div class="steps"><span class="lb">일반결제</span><span class="s">reserve.jsp<br><span class="muted small">세션에 PendingOrder</span></span><span class="ar">→</span><span class="s">pg/checkout.jsp<br><span class="muted small">토스 결제창</span></span><span class="ar">→</span><span class="s">/pg/success<br><span class="muted small">PaymentServlet</span></span><span class="ar">→</span><span class="s">resDetail.jsp</span></div>
+<pre><i>// PaymentServlet 안에서 (/pg/success)</i>
+방 남았는지 확인 (checkStillAvailable)        <i>// 돈 나가기 전에</i>
+→ 토스 승인 API 호출                         <i>// 여기서 실제 결제</i>
+→ synchronized (BOOK_LOCK) { 다시 확인 → book }  <i>// 마지막 방 동시 결제 대비</i>
+→ 저장 실패면 승인 취소 API (환불)
+
+<i>// ReservationDao.book : 결제 방법과 상관없이 저장은 전부 여기로</i>
+insert(예약)  →  RoomDao.updateResCount(+1)  →  MemberCouponDao.markUsed(쿠폰 썼으면)  →  GuestDao.insert(저장 체크했으면)</pre>
+
+<h3>객체 종류</h3>
+<table>
+<tr><th style="width:15%">패키지</th><th style="width:36%">클래스</th><th>역할</th></tr>
+<tr><td>util</td><td>ConnectionProvider · DBCPInit · JdbcUtil</td><td>서버 켜질 때 연결 풀 만들기(web.xml) · 연결 빌리기 · 닫기. 수업 파일 그대로</td></tr>
+<tr><td rowspan="2">model</td><td>Member · Room · Reservation · Review · Coupon · MemberCoupon · Guest · PayCard · Qna · Faq</td><td><b>DB 한 줄 = 객체 하나.</b> 필드 + getter/setter + 화면용 판단 메서드(isCancelable, getNightPrice …)</td></tr>
+<tr><td>RoomType · SqlResult · ChatMessage</td><td><b>테이블이 없는 화면용 묶음.</b> RoomType = 같은 유형 방들(대표 방, 남은 방 수, 전망별 배정 방) / AI 실행 결과 표 / 챗봇 말풍선 하나</td></tr>
+<tr><td>dao</td><td>RoomDao · ReservationDao · ReviewDao · MemberDao · CouponDao · MemberCouponDao · GuestDao · PayCardDao · QnaDao · FaqDao · TranslationDao</td><td><b>테이블마다 하나.</b> Connection 을 받아 SQL 실행 → Model 로 담아 돌려줌. 닫지 않음</td></tr>
+<tr><td>pg</td><td>PaymentServlet · PendingOrder</td><td>토스 결제 승인 → 예약 저장 / 결제 끝나기 전까지 세션에 두는 주문 (안에 Reservation)</td></tr>
+<tr><td>ai</td><td>OllamaClient · HotelChatbot · AdminAi · Translator</td><td>질문 → 답 (수업 그대로) / 객실 · FAQ 넣어 상담 / 요청 → SQL · 안전 검사 · 실행 / 한글 → 영어</td></tr>
+</table>
+
+<h3>객체 관계도 (DB 연결 기준)</h3>
+<div class="diagram">
+<svg viewBox="0 0 700 450" xmlns="http://www.w3.org/2000/svg" font-family="Pretendard, 'Malgun Gothic', sans-serif">
+<defs><style>
+.b{fill:#fff;stroke:#0f1a24;stroke-width:1.2}.bk{fill:#0f1a24}.t{font-size:14px;font-weight:700;fill:#0f1a24}.tw{font-size:14px;font-weight:700;fill:#f2eee6}
+.k{font-size:10.5px;fill:#5d6b74}.kw{font-size:10.5px;fill:#a9c9c4}.l{stroke:#3f8a80;stroke-width:1.4;fill:none}.d{stroke:#b9a77d;stroke-width:1.4;stroke-dasharray:5 4;fill:none}
+.lb{font-size:10.5px;fill:#3f8a80;font-weight:600}.ld{font-size:10.5px;fill:#8c7a4e;font-weight:600}.g{fill:#f7f7f4;stroke:#b5bec4;stroke-dasharray:4 3}.gt{font-size:12px;fill:#6b777f;font-weight:600}
+</style></defs>
+<!-- 선 -->
+<path class="l" d="M285 173 L160 83"/><path class="l" d="M285 173 L160 173"/><path class="l" d="M285 173 L160 263"/>
+<path class="l" d="M415 173 L540 173"/><path class="l" d="M605 86 L605 150"/><path class="l" d="M605 196 L605 270"/>
+<path class="l" d="M350 196 L350 270"/><path class="l" d="M350 316 L350 375"/><path class="d" d="M415 293 L560 196"/>
+<text class="lb" x="190" y="118">userId 1:N</text><text class="lb" x="196" y="166">userId 1:N</text><text class="lb" x="190" y="236">userId 1:N</text>
+<text class="lb" x="440" y="166">userId 1 : N</text><text class="lb" x="614" y="122">roomId 1 : N</text><text class="lb" x="614" y="238">resId 1 : 0..1</text>
+<text class="lb" x="358" y="238">userId 1 : N</text><text class="lb" x="358" y="352">couponCode 1 : N</text><text class="ld" x="470" y="262">usedResId</text>
+<!-- 상자 -->
+<rect class="b" x="285" y="150" width="130" height="46"/><rect class="bk" x="285" y="150" width="130" height="46"/><text class="tw" x="350" y="170" text-anchor="middle">Member</text><text class="kw" x="350" y="187" text-anchor="middle">member · userId</text>
+<rect class="b" x="540" y="150" width="130" height="46"/><rect class="bk" x="540" y="150" width="130" height="46"/><text class="tw" x="605" y="170" text-anchor="middle">Reservation</text><text class="kw" x="605" y="187" text-anchor="middle">reservation · resId</text>
+<rect class="b" x="540" y="40" width="130" height="46"/><text class="t" x="605" y="60" text-anchor="middle">Room</text><text class="k" x="605" y="77" text-anchor="middle">room · roomId</text>
+<rect class="b" x="540" y="270" width="130" height="46"/><text class="t" x="605" y="290" text-anchor="middle">Review</text><text class="k" x="605" y="307" text-anchor="middle">review · resId, roomId</text>
+<rect class="b" x="285" y="270" width="130" height="46"/><text class="t" x="350" y="290" text-anchor="middle">MemberCoupon</text><text class="k" x="350" y="307" text-anchor="middle">member_coupon · 쿠폰함</text>
+<rect class="b" x="285" y="375" width="130" height="46"/><text class="t" x="350" y="395" text-anchor="middle">Coupon</text><text class="k" x="350" y="412" text-anchor="middle">coupon · 원본</text>
+<rect class="b" x="30" y="60" width="130" height="46"/><text class="t" x="95" y="80" text-anchor="middle">Guest</text><text class="k" x="95" y="97" text-anchor="middle">guest · 투숙객</text>
+<rect class="b" x="30" y="150" width="130" height="46"/><text class="t" x="95" y="170" text-anchor="middle">PayCard</text><text class="k" x="95" y="187" text-anchor="middle">pay_card · 간편결제</text>
+<rect class="b" x="30" y="240" width="130" height="46"/><text class="t" x="95" y="260" text-anchor="middle">Qna</text><text class="k" x="95" y="277" text-anchor="middle">qna · 1:1 문의</text>
+<rect class="g" x="30" y="345" width="220" height="76"/><text class="gt" x="42" y="366">혼자 있는 테이블</text><text class="k" x="42" y="387">Faq (faq) : 자주 묻는 질문</text><text class="k" x="42" y="406">translation : 영어 번역 저장</text>
+<rect class="g" x="470" y="345" width="200" height="76"/><text class="gt" x="482" y="366">코드에만 있는 묶음</text><text class="k" x="482" y="387">RoomType ⊃ Room 여러 개</text><text class="k" x="482" y="406">PendingOrder ⊃ Reservation</text>
+</svg>
+</div>
+<ul>
+<li><b>선 = 아이디 컬럼으로 이어짐.</b> 외래키 제약이나 join 은 쓰지 않고, 필요한 쪽에서 아이디로 다시 조회한다. 화면에 필요한 이름(객실 이름 · 쿠폰 이름)은 미리 복사해 둔다(4장).</li>
+<li>점선 <b>usedResId</b> : 쿠폰을 어떤 예약에 썼는지. 예약을 취소하면 이 값으로 찾아 쿠폰을 되돌린다(restoreByRes).</li>
+<li>Review 는 예약 1건당 최대 1개(reservation.reviewed). 리뷰가 생기고 지워질 때 Room 의 avgRating · reviewCount 를 갱신한다.</li>
+<li>RoomType 은 테이블이 없다. RoomDao 가 room 을 호실 순으로 읽어 <b>같은 유형끼리 묶고</b>, 그 기간에 예약된 방인지 표시해서 만든다 → 남은 방 수 · SOLD OUT · 전망별로 배정될 방이 여기서 나온다.</li>
+</ul>
+
+<h3>누가 누구를 부르나 (자바 안에서)</h3>
+<table>
+<tr><th style="width:30%">부르는 쪽</th><th>부르는 대상</th></tr>
+<tr><td>ReservationDao.book</td><td>RoomDao(예약 수 +1) · MemberCouponDao(쿠폰 사용) · GuestDao(투숙객 저장)</td></tr>
+<tr><td>PaymentServlet</td><td>ReservationDao(겹침 확인 · 저장) · MemberCouponDao(쿠폰 확인) · 토스 승인 · 취소 API</td></tr>
+<tr><td>HotelChatbot</td><td>RoomDao · FaqDao (답변 근거로 프롬프트에 넣음) → OllamaClient</td></tr>
+<tr><td>AdminAi · Translator</td><td>OllamaClient (+ lang/translate.jsp 는 TranslationDao 로 저장해 둔 번역부터 찾음)</td></tr>
+</table>
+
+<div class="check"><b>익히기 체크</b><ol>
+<li>"객실 목록에서 결제 화면까지" 지나가는 JSP 와 DAO 메서드를 순서대로 말할 수 있다.</li>
+<li>reserveCheck.jsp 를 두 곳이 include 하는 이유를 말할 수 있다.</li>
+<li>RoomType 이 테이블 없이 어떻게 만들어지는지, 관계도의 선이 무엇으로 이어지는지 설명할 수 있다.</li>
+<li>일반결제에서 PaymentServlet 이 하는 일 4단계를 말할 수 있다.</li>
+</ol></div>
+
+<h2><span class="no">3</span>공통 구조 : 모든 페이지가 같은 모양</h2>
+
+<h3>화면 페이지 : JSP → DAO → MySQL → JSTL 로 출력</h3>
+<pre><i>// ① DBCP 풀에서 연결 빌리기</i>
+Connection conn = ConnectionProvider.getConnection();
+List&lt;Room&gt; list = null;
+try {
+    <i>// ② DAO 가 SQL 을 실행하고 결과를 Model(Room) 목록으로</i>
+    list = new RoomDao().selectAll(conn);
+} finally {
+    <i>// ③ 연결은 JSP 가 마지막에 한 번만 닫는다 (= 풀에 반납)</i>
+    JdbcUtil.close(conn);
+}
+
+<i>&lt;%-- ④ JSTL 로 출력. ${room.roomType} 은 getRoomType() 호출 --%&gt;</i>
+&lt;c:forEach var="room" items="${list}"&gt; ${room.roomType} &lt;/c:forEach&gt;</pre>
+<div class="why"><span class="lb">왜 JSP 가 닫나</span>
+<p>한 페이지에서 DAO 를 여러 번 부를 때 <b>같은 연결</b>을 쓰기 위해서. DAO 가 닫아 버리면 다음 DAO 는 닫힌 연결을 받는다.</p></div>
+
+<h3>처리 페이지 : 화면 없이 DB 변경 → alert → 이동</h3>
+<p>예) 예약 취소 <code>reserve/cancel.jsp</code></p>
+<pre><i>&lt;%-- 로그인 안 했으면 로그인 화면으로 --%&gt;</i>
+&lt;%@ include file="/inc/loginCheck.jsp" %&gt;
+
+<i>// 아이디는 폼이 아니라 세션에서 꺼낸다</i>
+String loginId = (String) session.getAttribute("LOGIN");
+Reservation res = dao.selectById(conn, resId);
+
+if (res == null || !res.getUserId().equals(loginId)) {
+    error = "본인의 예약만 취소할 수 있습니다.";
+} else if (!res.isCancelable()) {
+    error = "체크인 날짜가 지난 예약은 취소할 수 없습니다.";
+} else {
+    dao.updateStatus(conn, resId, "취소");                      <i>// 상태 변경</i>
+    new RoomDao().updateResCount(conn, res.getRoomId(), -1);   <i>// 예약 수 -1</i>
+    new MemberCouponDao().restoreByRes(conn, resId);           <i>// 쿠폰 반환</i>
+}
+<i>// 끝나면 : alert("...") → location.href = "../mypage/myPage.jsp"</i></pre>
+<div class="why"><span class="lb">왜 서버에서 다시 검사하나</span>
+<p>화면에서 취소 버튼을 숨겨도 주소(<code>cancel.jsp?resId=3</code>)를 직접 치면 들어올 수 있다. <b>화면 검사는 편의, 진짜 검사는 처리 페이지.</b></p></div>
+
+<h3>보안 기본 두 가지</h3>
+<pre><i>// SQL 인젝션 방지 : 값은 항상 ? 로 넣는다</i>
+pstmt = conn.prepareStatement("select * from member where userId = ? and password = ?");
+pstmt.setString(1, userId);
+<i>// → 아이디에 ' or '1'='1 을 넣어도 "글자"로만 들어가서 SQL 이 바뀌지 않는다</i>
+
+<i>&lt;%-- XSS 방지 : 사용자가 쓴 글은 c:out 으로 출력 --%&gt;</i>
+&lt;c:out value="${review.content}"/&gt;
+<i>&lt;%-- → &lt;script&gt; 가 &amp;lt;script&amp;gt; 로 바뀌어 글자로만 보인다 --%&gt;</i></pre>
+
+<h3>계산·판단은 Model 메서드에</h3>
+<pre><i>// 취소 가능 : 예약완료 + 체크인 전</i>
+public boolean isCancelable() { return status.equals("예약완료") &amp;&amp; !isStarted(); }
+<i>// 리뷰 가능 : 예약완료 + 숙박 끝 + 아직 안 씀</i>
+public boolean isReviewable() { return status.equals("예약완료") &amp;&amp; isFinished() &amp;&amp; !reviewed; }
+
+<i>&lt;%-- JSP 에서는 이것만 쓴다 → 화면과 처리 페이지가 같은 규칙 --%&gt;</i>
+&lt;c:if test="${res.cancelable}"&gt; 취소 버튼 &lt;/c:if&gt;</pre>
+
+<div class="check"><b>익히기 체크</b><ol>
+<li>화면 페이지와 처리 페이지의 차이를 예를 들어 설명할 수 있다.</li>
+<li>Connection 을 DAO 가 아니라 JSP 에서 닫는 이유를 말할 수 있다.</li>
+<li>취소 버튼을 숨겼는데도 다시 검사하는 이유, 아이디를 세션에서 꺼내는 이유를 말할 수 있다.</li>
+</ol></div>
+
+<h2><span class="no">4</span>DB 설계 : join 없이 읽히게</h2>
+<table>
+<tr><th style="width:22%">테이블</th><th>핵심 컬럼</th></tr>
+<tr><td>room<br><span class="muted small">50실, 12유형</span></td><td>roomType, roomNo, viewType, price, discountRate, capacity, baseGuests, extraPrice, photo(LONGBLOB), <b>avgRating, reviewCount, resCount</b></td></tr>
+<tr><td>reservation</td><td>roomId, <b>roomType · roomNo (예약할 때 복사)</b>, checkIn, checkOut, guests, children, totalPrice, payMethod, status('예약완료' / '취소'), <b>reviewed</b></td></tr>
+<tr><td>coupon<br>member_coupon</td><td>쿠폰 원본 / 회원 쿠폰함 (받을 때 이름·할인율·기간 복사, used, usedResId)</td></tr>
+<tr><td>그 밖</td><td>member, review(예약 1건당 1개), qna(answer 가 NULL 이면 답변 대기), faq, guest, pay_card(카드 끝 4자리만), translation(영어 번역 캐시)</td></tr>
+</table>
+<div class="why"><span class="lb">왜 복사하고 미리 저장하나</span>
+<ul>
+<li>수업 범위(join · avg 없이)로 읽기 위해서. 예약 목록을 room 과 join 하지 않아도 된다.</li>
+<li>객실 이름 · 가격이 나중에 바뀌어도 <b>예약 당시 값</b>이 남는다.</li>
+<li>평점 · 예약 수는 매번 계산하지 않고, 바뀔 때 갱신한다 (수업 updateFreq 방식).</li>
+</ul></div>
+<pre><i>// 리뷰를 쓰면 (RoomDao.addRating)</i>
+<i>// 새 평균 = (기존 평균 × 기존 개수 + 새 평점) / (기존 개수 + 1)</i>
+int count = room.getReviewCount() + 1;
+double avg = (room.getAvgRating() * room.getReviewCount() + rating) / count;
+updateRating(conn, roomId, avg, count);
+<i>// 예) 4.0점 2개에 5점 추가 → (8 + 5) / 3 = 4.33</i></pre>
+
+<div class="check"><b>익히기 체크</b><ol>
+<li>예약 테이블에 객실 이름을 또 저장한 이유 두 가지를 말할 수 있다.</li>
+<li>리뷰 작성 · 삭제 때 평균 평점이 어떻게 바뀌는지 식으로 설명할 수 있다.</li>
+</ol></div>
+
+<h2><span class="no">5</span>핵심 기능 : 왜 + 어떻게</h2>
+
+<h3>날짜 먼저 : 검색 → 유형별로 묶기 → SOLD OUT</h3>
+<p class="lead">그 기간에 예약된 방을 빼고, 남은 방을 유형별로 묶어 보여 준다.</p>
+<pre><i>// RoomDao.selectTypes</i>
+<i>// ① 그 기간에 예약된 객실 번호들</i>
+List&lt;Integer&gt; booked = selectBookedRoomIds(conn, checkIn, checkOut);
+
+for (Room room : 전체 객실 (호실 번호 순)) {
+    if (room.getCapacity() &lt; guests) continue;      <i>// ② 인원이 안 맞는 방은 뺀다</i>
+    RoomType type = 유형별 묶음에서 찾기 (없으면 새로);
+    type.add(room, !booked.contains(room.getRoomId()));   <i>// ③ 비었나? 를 같이 넣는다</i>
+}</pre>
+<ul>
+<li><code>RoomType.add</code> : 전체 수 +1, 비었으면 빈 방 수 +1, 그 전망의 "배정될 방"이 아직 없으면 이 방으로 정한다.</li>
+<li>호실 순서로 넣으므로 <b>전망별로 처음 만난 빈 방 = 가장 낮은 호실 = 자동 배정될 방</b>.</li>
+<li>빈 방 수가 0 이면 <code>isSoldOut()</code> → 카드에 SOLD OUT.</li>
+</ul>
+<div class="why"><span class="lb">왜 호실이 아니라 유형 단위로</span>
+<p>같은 유형은 크기 · 요금이 같아서 50개 호실을 늘어놓으면 고르기만 어렵다. 손님은 유형만 고르고 방은 호텔이 배정한다 (실제 호텔 방식, 낮은 층부터 채워 관리도 쉽다).</p></div>
+
+<h3>방 먼저 : 그 유형의 마감 달력</h3>
+<p class="lead">JSP 가 그 유형의 방 목록과 예약을 넘기고, 자바스크립트가 날짜마다 "빈 방이 있나"를 계산한다.</p>
+<pre><i>// js/roomPopup.js</i>
+<i>// 그 기간 내내 비어 있는 방이 하나라도 있나?</i>
+function hasFreeRoom(checkIn, checkOut) {
+    for (방 하나씩) {
+        if (방.최대인원 &gt;= 인원 &amp;&amp; !roomBusy(방, checkIn, checkOut)) return true;
+    }
+    return false;
+}
+<i>// 그 날 밤 이 유형이 전부 찼으면 마감 (줄 긋기)</i>
+function isBooked(day) { return !hasFreeRoom(day, nextDay(day)); }</pre>
+<ul>
+<li>마감된 날은 체크인으로 고를 수 없다.</li>
+<li>고른 기간 내내 비어 있는 방이 없으면 체크아웃도 막는다 → 결제 단계에서 "방 없음"이 나오지 않는다.</li>
+</ul>
+
+<h3>정렬 · 페이징</h3>
+<pre><i>// 정렬 (RoomType.sortForList) : 람다 대신 반복문 (선택 정렬)</i>
+<i>// 남은 것 중 "맨 앞에 와야 할 것"을 하나씩 꺼내서 결과에 붙인다</i>
+while (rest.size() &gt; 0) {
+    int first = 0;
+    for (int i = 1; i &lt; rest.size(); i++) {
+        if (rest.get(i).comesBefore(rest.get(first), sort)) first = i;
+    }
+    result.add(rest.remove(first));
+}
+<i>// comesBefore : 남은 방이 있는 쪽이 항상 먼저 → 그다음 가격 / 평점 / 인기 기준</i></pre>
+<pre><i>// 페이징 (관리자 객실 관리, 수업 catalogPaging 방식)</i>
+int totalCount = dao.selectCount(conn);                    <i>// select count(*) → 50</i>
+int pageTotal = totalCount / 10;
+if (totalCount % 10 &gt; 0) pageTotal++;                       <i>// 50 → 5쪽, 51 → 6쪽</i>
+list = dao.selectPage(conn, (page - 1) * 10, 10);          <i>// limit ?, ?</i>
+<i>// 3쪽이면 limit 20, 10 → 21번째부터 10개</i></pre>
+<ul>
+<li>정렬 값은 <code>RoomType.SORTS</code> 에 있는 것만 받는다. 이상한 값이면 기본값(가격 낮은 순).</li>
+<li>이용자 목록은 유형이 12개라 한 화면이면 충분하고, 50실을 다루는 관리자 목록에 페이징을 넣었다.</li>
+</ul>
+
+<h3>중복 예약 방지</h3>
+<p class="lead">기존 예약과 기간이 조금이라도 겹치면 그 방은 뺀다.</p>
+<pre><i>-- ReservationDao.countOverlap</i>
+select count(*) from reservation
+ where roomId = ? and status = '예약완료'
+   and checkIn &lt; ?      <i>-- 기존 체크인  &lt; 새 체크아웃</i>
+   and checkOut &gt; ?     <i>-- 기존 체크아웃 &gt; 새 체크인</i></pre>
+<table class="plain">
+<tr><th style="width:44%">예</th><th>판단</th></tr>
+<tr><td>기존 10일~12일, 새 11일~13일</td><td>10 &lt; 13 그리고 12 &gt; 11 → <b>겹침</b></td></tr>
+<tr><td>기존 10일~12일, 새 12일~13일</td><td>12 &gt; 12 가 거짓 → <b>안 겹침</b> (체크아웃한 날 체크인 가능)</td></tr>
+</table>
+<div class="note"><span class="lb">참고</span>
+<p>날짜는 'yyyy-MM-dd' 글자로 저장 · 비교한다. 이 형식은 <b>글자 크기 비교 = 날짜 비교</b>라서 단순하다.</p></div>
+
+<h3>금액 계산과 "화면 금액 = 저장 금액"</h3>
+<p class="lead">결제 화면과 처리 페이지가 같은 계산 조각(inc/reserveCheck.jsp)을 쓴다.</p>
+<pre><i>// Room.getNightPrice : 1박 = 할인가 + 전망 요금 + 기준 인원 초과 성인 × 추가 요금</i>
+public int getNightPrice(int guests) {
+    return getViewSalePrice() + getExtraGuestPrice(guests);
+}
+
+<i>// inc/reserveCheck.jsp</i>
+nightPrice = room.getNightPrice(guests - children);         <i>// 어린이는 추가 요금 없음</i>
+roomTotal  = nightPrice * nights;
+payTotal   = roomTotal * (100 - coupon.getDiscountRate()) / 100;   <i>// 쿠폰은 객실에만</i>
+payTotal  += Room.breakfastPerNight(성인, 어린이) * nights;   <i>// 조식 성인 2만, 어린이 1만</i></pre>
+<div class="box"><b>예시</b> : 스탠다드 89,000원 · 성인 2명 · 1박 · 조식 · 쿠폰 10%<br>
+객실 89,000 × 90 / 100 = <b>80,100</b> → 조식 2명 × 20,000 = <b>40,000</b> → 합계 <b>120,100원</b></div>
+<div class="why"><span class="lb">왜 계산을 한 조각에</span>
+<ul>
+<li>결제 화면(payForm.jsp)과 처리 페이지(reserve.jsp)가 <b>둘 다 reserveCheck.jsp 를 include</b> 한다. 같은 코드로 계산하니 화면 금액과 저장 금액이 다를 수 없다.</li>
+<li><b>expectTotal</b> : 화면에서 본 금액을 hidden 칸으로 보내, 처리할 때 금액과 비교한다. 그 사이 바뀌었으면 결제하지 않고 다시 확인시킨다.</li>
+<li>전망 · 조식을 누르면 자바스크립트가 같은 식으로 금액표를 바로 다시 그린다. 최종 금액은 언제나 서버가 다시 계산한다.</li>
+</ul></div>
+
+<div class="check"><b>익히기 체크</b><ol>
+<li>두 갈래 흐름을 각각 화면 순서대로 말하고, 왜 나눴는지 설명할 수 있다.</li>
+<li>"그 기간에 남은 방"을 어떻게 세는지, 자동 배정되는 방이 왜 가장 낮은 호실인지 말할 수 있다.</li>
+<li>겹침 조건 식을 쓰고, 체크아웃한 날 체크인이 왜 되는지 예로 설명할 수 있다.</li>
+<li>예시 금액 120,100원을 손으로 계산하고, reserveCheck.jsp 를 두 페이지가 같이 쓰는 이유를 말할 수 있다.</li>
+</ol></div>
+
+<h3>결제 3가지</h3>
+<table>
+<tr><th style="width:18%">방법</th><th>처리</th></tr>
+<tr><td>일반결제</td><td>토스 결제창 → 승인 → <b>승인된 뒤에</b> 예약 저장</td></tr>
+<tr><td>간편결제</td><td>등록 카드(끝 4자리만 저장)를 골라 결제창 없이 바로 저장 (모의 결제, 일시불)</td></tr>
+<tr><td>계좌이체</td><td>입금자명을 받고 바로 저장 (모의, 체크인 전날까지 입금 안내)</td></tr>
+</table>
+
+<h3>토스페이먼츠 결제 흐름</h3>
+<div class="steps"><span class="s">reserve.jsp<br><span class="muted small">결제 대기 주문을 세션에</span></span><span class="ar">→</span><span class="s">checkout.jsp<br><span class="muted small">결제창 (클라이언트 키)</span></span><span class="ar">→</span><span class="s">PaymentServlet<br><span class="muted small">검사 → 승인 (시크릿 키)</span></span><span class="ar">→</span><span class="s end">예약 저장<br><span class="small">→ 확인서</span></span></div>
+<pre><i>// ① reserve.jsp : DB 에 넣지 않고 "결제 대기 주문"을 세션에 둔다</i>
+PendingOrder order = new PendingOrder();
+order.setRes(res);
+order.setAmount(payTotal);
+session.setAttribute("PG_" + order.getOrderId(), order);
+
+<i>// ② checkout.jsp : 수업 예제와 같은 결제창 호출</i>
+await payment.requestPayment({
+    method: "CARD", amount: { currency: "KRW", value: 금액 },
+    orderId: 주문번호, orderName: "디럭스 2박",
+    successUrl: ".../pg/success", failUrl: ".../pg/fail" });</pre>
+<pre><i>// ③ PaymentServlet : /pg/success?paymentKey=..&amp;orderId=..&amp;amount=..</i>
+if (!세션 주문 금액.equals(amount)) → 거절          <i>// 주소의 금액 조작 차단</i>
+checkStillAvailable(order)                         <i>// 그 사이 방이 찼으면 승인 안 함</i>
+
+POST https://api.tosspayments.com/v1/payments/confirm
+     Authorization: Basic base64(시크릿키 + ":")    <i>// 시크릿 키는 서버에만</i>
+     Idempotency-Key: 주문번호                       <i>// 같은 요청 두 번 와도 한 번만</i>
+응답의 orderId · paymentKey · totalAmount · status == "DONE" 확인
+
+synchronized (BOOK_LOCK) {
+    빈 방 한 번 더 확인 → book(예약 저장)
+}
+저장 실패 → 결제 취소 API 로 환불</pre>
+<div class="why"><span class="lb">왜 이렇게</span>
+<ul>
+<li><b>승인 후 저장</b> : 먼저 저장하면 결제창을 닫았을 때 "돈 안 낸 예약"이 남아 방을 막는다.</li>
+<li><b>잠금(synchronized)</b> : 두 사람이 마지막 방을 동시에 결제하면 둘 다 "빈 방"으로 볼 수 있다. 저장 구간을 한 건씩 처리하고, 늦은 사람의 결제는 취소한다.</li>
+<li><b>키 두 개</b> : 클라이언트 키는 결제창을 여는 공개 키, 시크릿 키는 승인용이라 서버 자바 코드에만 둔다.</li>
+</ul></div>
+
+<h3>디지털 쿠폰</h3>
+<pre><i>-- 지급 : coupon(원본)을 member_coupon 으로 복사 (같은 쿠폰은 1장)</i>
+<i>--        가입 축하 자동 / 쿠폰함 다운로드 / 관리자 지급</i>
+
+<i>-- 결제 : 고른 mcId 가 본인 것? 안 썼고 오늘이 기간 안? → 서버에서 다시 검사</i>
+
+<i>-- 저장 : 예약과 함께</i>
+update member_coupon set used = 1, usedResId = 예약번호 where mcId = ?
+
+<i>-- 취소 : 쓴 쿠폰을 돌려준다</i>
+update member_coupon set used = 0, usedResId = 0 where usedResId = 예약번호</pre>
+<div class="why"><span class="lb">왜 번호 입력이 아니라 쿠폰함</span>
+<p>번호 입력 방식은 번호만 알면 누구나 쓰고 1인 1회 관리가 어렵다. 쿠폰함이면 누가 받았고 어느 예약에 썼는지 남는다.</p></div>
+
+<h3>취소 · 리뷰 · 통계</h3>
+<table>
+<tr><th style="width:18%">동작</th><th style="width:42%">서버 검사</th><th>같이 바뀌는 것</th></tr>
+<tr><td>이용자 취소</td><td>본인 + 예약완료 + 체크인 전</td><td>status 취소, resCount −1, 쿠폰 반환</td></tr>
+<tr><td>관리자 취소</td><td>예약완료면 체크인 후에도 가능</td><td>위와 같음</td></tr>
+<tr><td>리뷰 쓰기</td><td>본인 + 예약완료 + 체크아웃 지남 + 아직 안 씀</td><td>리뷰 저장, reviewed = 1, 평균 평점 갱신</td></tr>
+<tr><td>리뷰 삭제</td><td>관리자만</td><td>평균 평점에서 빼기</td></tr>
+</table>
+
+<h3>객실 사진을 DB 에</h3>
+<pre><i>// 저장 (admin/room/roomSave.jsp) : cos.jar 업로드 (수업 movieupload.jsp) 후</i>
+<i>//   파일을 byte 배열로 읽어 LONGBLOB 칸에 넣는다</i>
+room.setPhotoData(Files.readAllBytes(photoFile.toPath()));
+pstmt.setBytes(9, room.getPhotoData());
+
+<i>// 출력 (room/photo.jsp) : &lt;img src="photo.jsp?roomId=3"&gt; 로 부른다</i>
+out.clear();
+out = pageContext.pushBody();                        <i>// JSP 의 글자 출력 통로 비우기</i>
+response.setContentType(photo.getPhotoType());       <i>// 예) image/jpeg</i>
+response.getOutputStream().write(photo.getPhotoData());   <i>// 글자 대신 바이트</i></pre>
+<div class="why"><span class="lb">왜 폴더가 아니라 DB</span>
+<ul>
+<li>업로드 폴더는 이클립스 Clean 이나 다른 팀원 PC 에서 사라진다. DB 에 있으면 DB 하나로 모두 같은 사진.</li>
+<li>목록 SQL 은 사진 칸을 빼고 읽어서 느려지지 않는다. 올린 사진이 없으면 기본 그림으로 redirect.</li>
+</ul></div>
+
+<h3>관리자 화면 + AI 도우미</h3>
+<ul>
+<li><b>대시보드</b> : 전체 객실, 투숙 예정, 오늘 체크인 · 요청사항, 오늘 조식 인원, 답변 대기 문의</li>
+<li><b>관리</b> : 객실(투숙 예정 예약이 있으면 삭제 불가) · 예약 · 쿠폰 · 문의 · FAQ · 리뷰 · 회원</li>
+<li><b>화면 분리</b> : 왼쪽 메뉴 레이아웃 (교수님 요구사항). 관리자가 이용자 페이지에 오면 대시보드로 보낸다.</li>
+</ul>
+<div class="steps"><span class="s">우리말 요청</span><span class="ar">→</span><span class="s">AI 가 SQL "제안"</span><span class="ar">→</span><span class="s">관리자가 확인·수정</span><span class="ar">→</span><span class="s">checkSql 검사</span><span class="ar">→</span><span class="s end">실행 (트랜잭션)</span></div>
+<pre><i>// checkSql : 실행 전 검사</i>
+select / insert / update / delete 한 문장만
+drop · alter · 주석(--, /*) 금지
+where 없는 update / delete 금지
+password · photo · pay_card 컬럼 금지,  select * 금지
+
+<i>// execute : 너무 많이 바뀌면 되돌리기</i>
+conn.setAutoCommit(false);  →  실행  →  바뀐 행 &gt; 20 이면 rollback(), 아니면 commit()</pre>
+
+<h3>AI 상담 · 영어 화면 · 지도</h3>
+<ul>
+<li><b>챗봇</b> : 수업 OllamaClient 그대로. 프롬프트 = 호텔 안내 + <b>DB 의 객실 목록</b> + FAQ + 최근 대화 6줄 + 질문. 객실 정보가 바뀌면 답도 바뀐다.</li>
+<li><b>영어 화면</b> : 화면의 한글을 모아 서버로 보낸다. 번역 캐시(DB)에 있으면 그대로, 없는 것만 Ollama 로 번역해 저장. JSP 를 언어별로 두 벌 만들지 않으려고.</li>
+<li><b>지도</b> : 수업 카카오맵 방식. 길찾기는 현재 위치(geolocation)를 출발지로 카카오맵 길찾기 주소를 새 창으로 연다.</li>
+</ul>
+
+<div class="check"><b>익히기 체크</b><ol>
+<li>토스 결제를 reserve.jsp → checkout.jsp → PaymentServlet 순서로 설명하고, 승인 후에 저장하는 이유를 말할 수 있다.</li>
+<li>클라이언트 키와 시크릿 키의 차이, 주소의 amount 를 조작해도 안 되는 이유를 말할 수 있다.</li>
+<li>쿠폰이 지급 → 사용 → 취소 시 반환되는 과정을 컬럼 이름(used, usedResId)으로 설명할 수 있다.</li>
+<li>사진을 DB 에 넣은 이유와 photo.jsp 가 사진을 내보내는 방법을 말할 수 있다.</li>
+<li>관리자 AI 가 위험한 SQL 을 실행하지 못하게 하는 장치 세 가지를 말할 수 있다.</li>
+</ol></div>
+
+<h2><span class="no">6</span>디자인 · 활용성</h2>
+<table>
+<tr><th style="width:18%">항목</th><th>내용</th></tr>
+<tr><td>콘셉트</td><td>바닷가 호텔 → <b>"밤바다" 다크 테마</b>. 포인트 색을 하나로 제한해 누를 수 있는 것이 바로 보이게, 장식을 줄여 사진이 주인공이 되게.</td></tr>
+<tr><td>CSS 한 파일</td><td>색은 <code>:root</code> 변수(--bg, --text, --glass)만 바꾸면 전체가 바뀐다. <code>.box .btn table.list</code> 같은 공용 클래스를 모든 화면이 재사용.</td></tr>
+<tr><td>사용 흐름</td><td>두 갈래 예약 · 기간 달력(두 번 클릭, 마감일 선택 불가) · 인원 패널 · 팝업으로 정보 확인 · 옵션을 바꾸면 금액 즉시</td></tr>
+<tr><td>활용성</td><td>전망을 요청이 아니라 선택(실제 배정) · 항목별 금액 공개 · 마감을 미리 보여 결제 직전 실패 없음 · 호텔은 수수료 없이 직접 예약 · 쿠폰 · 데이터 관리</td></tr>
+</table>
+
+<div class="part page-break">PART 2. 수업 범위 밖 개념<small>여유 있을 때 · 수업 범위 = pro0928 + 토스페이먼츠 PG 예제 + 카카오맵 예제</small></div>
+
+<h2><span class="no">7</span>수업 방식으로 바꾼 것</h2>
+<table>
+<tr><th style="width:42%">전 (수업 밖)</th><th>후 (수업 방식)</th></tr>
+<tr><td>SQL <code>curdate()</code></td><td><code>?</code> + 자바 <code>LocalDate.now().toString()</code></td></tr>
+<tr><td><code>order by (endDate &lt; curdate())</code></td><td>읽은 뒤 반복문으로 "사용 가능 → 기간 전 → 만료 → 사용 완료" 순서로 담기</td></tr>
+<tr><td><code>fetch().then()</code>, <code>.catch()</code></td><td><code>async / await</code> + <code>try / catch / finally</code> (수업 checkout.jsp 모양)</td></tr>
+<tr><td><code>Arrays.asList().contains()</code>, <code>String.join()</code></td><td>for 문</td></tr>
+<tr><td><code>c:choose</code>, 람다 정렬, <code>sum()</code> · 서브쿼리, <code>String.format</code></td><td><code>c:if</code>, 반복문 정렬, select + 반복문, <code>fmt:formatNumber</code></td></tr>
+</table>
+
+<h2><span class="no">8</span>남아 있는 수업 밖 개념</h2>
+<table>
+<tr><th style="width:27%">개념 (어디)</th><th style="width:43%">뜻 + 짧은 예</th><th>왜 썼나</th></tr>
+<tr><td>EL <code>? :</code> , <code>empty</code></td><td><code>${n == 2 ? 'selected' : ''}</code> : n 이 2 면 selected<br><code>${empty list}</code> : null 이거나 비었나</td><td>태그 속성 안에는 c:if 를 넣기 어렵다</td></tr>
+<tr><td>EL <code>${list.size()}</code></td><td>getter 가 아닌 메서드도 괄호로 부른다</td><td>목록 개수("3건") 표시</td></tr>
+<tr><td>include 변수 공유<br><span class="muted small">reserveCheck.jsp</span></td><td>include 는 컴파일 전에 글자를 붙여 넣는 것 → 조각이 만든 <code>payTotal</code> 을 그대로 쓴다</td><td>화면 금액 = 저장 금액</td></tr>
+<tr><td><code>Serializable</code><br><span class="muted small">PendingOrder</span></td><td><code>class PendingOrder implements Serializable</code> : 파일로 바꿀 수 있는 객체</td><td>세션 객체는 서버 재시작 때 파일로 저장될 수 있다</td></tr>
+<tr><td><code>synchronized</code><br><span class="muted small">PaymentServlet</span></td><td><code>synchronized (BOOK_LOCK) { ... }</code> 안은 한 번에 한 요청만</td><td>수업 예제는 주문 하나만 잠금, 우리는 "빈 방 확인 → 저장"도 잠금</td></tr>
+<tr><td>트랜잭션<br><span class="muted small">AdminAi</span></td><td><code>setAutoCommit(false)</code> → <code>commit()</code> 저장 / <code>rollback()</code> 없던 일<br><code>getMetaData()</code> : 결과의 컬럼 수 · 이름</td><td>실행할 SQL 이 미리 정해져 있지 않다</td></tr>
+<tr><td>정규식 3곳</td><td><code>back.matches("[A-Za-z0-9%=&amp;._+-]{1,500}")</code> 돌아갈 주소 검사<br><code>replaceAll("[^a-z0-9_]", " ")</code> 금지 단어 찾기 · JS 천 단위 쉼표</td><td>보안 검사, 단어 단위 검사</td></tr>
+<tr><td><code>order by length(roomNo), roomNo</code></td><td>글자 순이면 '1001호' 가 '201호' 앞 → 글자 수부터 정렬하면 층 순서</td><td>자동 배정이 이 순서를 쓴다</td></tr>
+<tr><td>SQL <code>now()</code></td><td>insert 할 때 지금 날짜 · 시각 기록 (<code>pushBody()</code> 는 5장 사진 참고)</td><td>비교가 아니라 기록용</td></tr>
+</table>
+
+<h3>자바스크립트 위젯 (달력 · 인원 패널 · 팝업 · 번역)</h3>
+<p>공통 원리 : 칸을 누르면 <code>innerHTML</code> 로 패널을 그리고, 고른 값은 <b>hidden 칸</b>에 넣어 폼으로 보낸다. 서버는 예전 select 때와 똑같이 <code>request.getParameter()</code> 로 읽는다.</p>
+<pre><i>// 즉시 실행 함수 : 파일 안 변수가 다른 파일과 섞이지 않게</i>
+(function () { ... })();
+
+<i>// class 하나만 붙였다 떼기 (선택된 날짜 강조)</i>
+el.classList.toggle("on", 선택됨);
+
+<i>// 누른 곳에서 위로 올라가며 날짜 칸 찾기</i>
+var day = e.target.closest(".rp-day");
+
+<i>// 코드가 바꾼 hidden 값도 "바뀌었다" 알려서 금액 다시 계산</i>
+guestsInput.dispatchEvent(new Event("change"));
+
+<i>// JSP 가 &lt;script type="application/json"&gt; 에 넣어 둔 데이터 읽기</i>
+var data = JSON.parse(document.getElementById("tcData").textContent);
+
+<i>// 번역 : 화면 글자 훑기 / 이 탭에서 번역한 문장 기억</i>
+document.createTreeWalker(...);   sessionStorage</pre>
+<div class="why"><span class="lb">왜 직접 만들었나</span>
+<p>기본 날짜 칸(<code>input type="date"</code>)은 체크인~체크아웃 "기간"과 "마감된 날"을 보여 줄 수 없다.</p></div>
+
+<h3>수업 예제에서 더한 것</h3>
+<ul>
+<li><b>토스</b> : 금액은 reserveCheck 가 계산, 승인 전 재확인, 저장 실패 시 취소 API, 확인서에 카드사 · 할부 표시</li>
+<li><b>카카오맵</b> : <code>InfoWindow</code>(마커 위 이름표), <code>MarkerImage</code>(호텔은 별 모양), 마커 클릭 이벤트, 길찾기 링크</li>
+<li><b>HTML / CSS</b> : <code>&lt;details&gt;&lt;summary&gt;</code>(FAQ 접기 · 펼치기, JS 없이), CSS 변수 <code>var(--bg)</code>, <code>flex / grid</code>(수업 float 대신)</li>
+</ul>
+
+<h3>바꿀 수 있지만 그대로 둔 것</h3>
+<ul>
+<li>EL 삼항 연산자, <code>${list.size()}</code> : 바꾸면 오히려 코드가 길고 읽기 어려워진다.</li>
+<li>JS 위젯 : 수업 문법만으로 다시 쓰면 2~3배 길어진다.</li>
+<li>계좌이체 · 간편결제 저장은 잠금 없음 : 빈 방 확인 직후 바로 저장해 겹칠 틈이 아주 짧다 (카드 결제만 잠금).</li>
+</ul>
+
+</body>
+</html>

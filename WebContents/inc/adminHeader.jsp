@@ -1,13 +1,9 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%--
-	관리자 화면 공통 윗부분 (관리자 페이지 맨 위에서 include)
-	이용자 화면과 다르게 왼쪽 메뉴가 있는 관리자 전용 레이아웃을 쓴다.
-	관리자인지 검사(adminCheck)도 여기서 같이 한다.
---%>
-<%@ include file="/inc/adminCheck.jsp" %>
+<%@ include file="/inc/adminCheck.jsp" %>   <%-- 관리자 아니면 여기서 막힘 --%>
 <%
+	// include 한 페이지에서 같이 씀
 	String ctx = request.getContextPath();
 	String loginId = (String) session.getAttribute("LOGIN");
 	String loginName = (String) session.getAttribute("NAME");
@@ -21,6 +17,7 @@
 <link href="<%= ctx %>/css/style.css?v=6" rel="stylesheet" type="text/css">
 </head>
 <body class="admin">
+<%-- 관리자는 왼쪽 메뉴 레이아웃 --%>
 <aside class="admin-side">
 	<div class="logo">JAMJAM<br><small>ADMIN</small></div>
 	<ul>

@@ -2,7 +2,7 @@ package my.model;
 
 import java.util.Date;
 
-// 리뷰 정보 (review 테이블 한 줄)
+// 리뷰 (예약 하나당 하나)
 public class Review {
 	private int reviewId;
 	private int resId;
@@ -11,7 +11,6 @@ public class Review {
 	private int rating;
 	private String content;
 	private Date regDate;
-	// join 으로 채우는 화면 표시용 값
 	private String roomType;
 
 	public int getReviewId() {

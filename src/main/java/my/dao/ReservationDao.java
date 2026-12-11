@@ -1,6 +1,7 @@
 package my.dao;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,10 +9,14 @@ import my.model.Guest;
 import my.model.Reservation;
 import my.util.JdbcUtil;
 
-// reservation 테이블 담당 DAO
+// 예약
 public class ReservationDao {
 
-	// ResultSet 한 줄 -> Reservation 객체
+	// 오늘 날짜 'yyyy-MM-dd' (curdate() 대신 자바에서 넘김)
+	private static String today() {
+		return LocalDate.now().toString();
+	}
+
 	private Reservation makeReservation(ResultSet rs) throws SQLException {
 		Reservation res = new Reservation();
 		res.setResId(rs.getInt("resId"));
@@ -44,7 +49,7 @@ public class ReservationDao {
 			pstmt = conn.prepareStatement(
 					"insert into reservation (userId, roomId, roomType, roomNo, checkIn, checkOut, guests,"
 					+ " totalPrice, couponCode, payMethod, payDetail, requestNote, guestName, guestPhone, breakfastCount, breakfastPrice, children, status, reviewed, resDate)"
-					+ " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '예약완료', 0, now())");
+					+ " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '예약완료', 0, now())");   // 처음엔 항상 예약완료
 			pstmt.setString(1, res.getUserId());
 			pstmt.setInt(2, res.getRoomId());
 			pstmt.setString(3, res.getRoomType());
@@ -68,18 +73,16 @@ public class ReservationDao {
 		}
 	}
 
-	// ★ 예약 저장 한 번에 : 예약 저장 → 객실 예약 수 +1 → 쿠폰 사용 표시 → (원하면) 투숙객 저장. 새 예약 번호를 돌려준다
-	//   계좌이체(reserve/reserve.jsp) 와 카드 결제 승인 후(my.pg.PaymentServlet) 에서 같이 쓴다
-	//   mcId : 쓴 쿠폰함 쿠폰 번호 (안 썼으면 0) / saveGuest : [이 투숙객 저장] 을 체크했나
+	// 예약 저장 + 같이 바뀌는 것들 한 번에 (결제 방식 상관없이 이거 씀)
 	public int book(Connection conn, Reservation res, int mcId, boolean saveGuest) throws SQLException {
 		insert(conn, res);
-		new RoomDao().updateResCount(conn, res.getRoomId(), 1);   // 객실 예약 수 +1 (인기순 정렬용)
-		int newResId = selectLatestByUser(conn, res.getUserId()).getResId();   // 방금 저장한 예약 번호
-		if (mcId != 0) {
-			new MemberCouponDao().markUsed(conn, mcId, newResId);   // 쿠폰함의 쿠폰을 사용 완료로
+		new RoomDao().updateResCount(conn, res.getRoomId(), 1);   // 인기순용 예약 수 +1
+		int newResId = selectLatestByUser(conn, res.getUserId()).getResId();   // 방금 넣은 예약 번호
+		if (mcId != 0) {   // 쿠폰 썼으면 사용 처리
+			new MemberCouponDao().markUsed(conn, mcId, newResId);
 		}
-		// 마이페이지 투숙객 목록에 추가 (이미 있거나 10명이 차면 건너뜀)
 		GuestDao guestDao = new GuestDao();
+		// 투숙객 저장 체크했으면 목록에 추가 (최대 10명)
 		if (saveGuest && !guestDao.exists(conn, res.getUserId(), res.getGuestName(), res.getGuestPhone())
 				&& guestDao.selectByUser(conn, res.getUserId()).size() < 10) {
 			Guest guest = new Guest();
@@ -92,16 +95,14 @@ public class ReservationDao {
 		return newResId;
 	}
 
-	// ★ 중복 예약 방지 : 같은 객실에 기간이 겹치는 '예약완료' 건이 몇 개인지
-	// 겹치는 조건 : 기존 체크인 < 새 체크아웃  그리고  기존 체크아웃 > 새 체크인
-	// 예) 기존 10일~12일, 새 12일~13일 -> 12 > 12 가 거짓이므로 안 겹침(12일 체크아웃 후 체크인 가능)
+	// 그 방에 기간 겹치는 예약 있는지
 	public int countOverlap(Connection conn, int roomId, String checkIn, String checkOut) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		try {
 			pstmt = conn.prepareStatement(
 					"select count(*) from reservation"
-					+ " where roomId = ? and status = '예약완료' and checkIn < ? and checkOut > ?");
+					+ " where roomId = ? and status = '예약완료' and checkIn < ? and checkOut > ?");   // 기존 체크인 < 새 체크아웃 and 기존 체크아웃 > 새 체크인
 			pstmt.setInt(1, roomId);
 			pstmt.setString(2, checkOut);
 			pstmt.setString(3, checkIn);
@@ -114,8 +115,6 @@ public class ReservationDao {
 		}
 	}
 
-	// 예약 목록 조회 공통 : SQL 과 ? 에 넣을 값 2개(두 번째가 필요 없으면 null)를 받아서 리스트로
-	//   (QnaDao.selectBySql 과 같은 방식)
 	private List<Reservation> selectList(Connection conn, String sql, String param1, String param2) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -137,11 +136,8 @@ public class ReservationDao {
 		return list;
 	}
 
-	// ★ 달력 표시용 : 한 객실 유형(지금 그 유형인 객실들)의 앞으로 남은 '예약완료' 예약 (체크아웃이 오늘 이후)
-	//   객실 상세 달력에서 "그 날 밤 이 유형의 방이 전부 찼는지" 를 계산하는 데 쓴다
-	//   (where 안의 서브쿼리 대신 ① 그 유형의 객실 번호를 읽고 ② 앞으로의 예약 중 그 객실 것만 고른다)
+	// 방 먼저 달력용 : 그 유형 방들의 앞으로 예약
 	public List<Reservation> selectBookedByType(Connection conn, String roomType) throws SQLException {
-		// ① 지금 이 유형인 객실 번호(roomId)들
 		List<Integer> roomIds = new ArrayList<Integer>();
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -156,10 +152,9 @@ public class ReservationDao {
 			JdbcUtil.close(rs);
 			JdbcUtil.close(pstmt);
 		}
-		// ② 앞으로 남은 '예약완료' 예약 중 ① 의 객실 것만
 		List<Reservation> result = new ArrayList<Reservation>();
-		for (Reservation res : selectList(conn, "select * from reservation where status = ? and checkOut > curdate() order by checkIn", "예약완료", null)) {
-			if (roomIds.contains(res.getRoomId())) {
+		for (Reservation res : selectList(conn, "select * from reservation where status = ? and checkOut > ? order by checkIn", "예약완료", today())) {
+			if (roomIds.contains(res.getRoomId())) {   // join 안 쓰고 자바에서 거름
 				result.add(res);
 			}
 		}
@@ -184,14 +179,14 @@ public class ReservationDao {
 		return res;
 	}
 
-	// 방금 예약한 건 : 그 회원의 예약 중 예약번호가 가장 큰 것 (예약 직후 확인서로 보내려고)
+	// 방금 저장한 예약 찾을 때
 	public Reservation selectLatestByUser(Connection conn, String userId) throws SQLException {
 		List<Reservation> list = selectList(conn,
 				"select * from reservation where userId = ? order by resId desc limit 1", userId, null);
 		return list.size() == 0 ? null : list.get(0);
 	}
 
-	// 마이페이지 : 내 예약 목록 (최근 체크인 순)
+	// 마이페이지 내 예약
 	public List<Reservation> selectByUser(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -210,7 +205,7 @@ public class ReservationDao {
 		return list;
 	}
 
-	// 관리자 : 전체 예약 목록 (status 가 비어 있으면 전체, 있으면 그 상태만)
+	// 관리자 예약 목록 (상태로 거르기)
 	public List<Reservation> selectAll(Connection conn, String status) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -233,14 +228,15 @@ public class ReservationDao {
 		return list;
 	}
 
-	// 관리자 대시보드 : 오늘 체크인하는 예약
+	// 대시보드 오늘 체크인
 	public List<Reservation> selectTodayCheckIn(Connection conn) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Reservation> list = new ArrayList<Reservation>();
 		try {
 			pstmt = conn.prepareStatement(
-					"select * from reservation where status = '예약완료' and checkIn = curdate() order by roomNo");
+					"select * from reservation where status = '예약완료' and checkIn = ? order by roomNo");
+			pstmt.setString(1, today());
 			rs = pstmt.executeQuery();
 			while (rs.next()) {
 				list.add(makeReservation(rs));
@@ -252,51 +248,34 @@ public class ReservationDao {
 		return list;
 	}
 
-	// 관리자 대시보드 : 오늘 아침 조식 인원 (레스토랑 준비용)
-	//   조식은 묵은 다음 날 아침에 먹으므로 체크인 < 오늘 <= 체크아웃 인 예약이 대상
-	//   조식은 예약 옵션이므로 예약에 저장된 조식 인원(breakfastCount)을 더한다
-	//   (집계 함수 sum 대신 해당 예약들을 읽어서 반복문으로 더한다)
+	// 오늘 아침 조식 인원 = 어젯밤 묵은 예약들
 	public int countBreakfastToday(Connection conn) throws SQLException {
-		Statement stmt = null;
+		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		int total = 0;
 		try {
-			stmt = conn.createStatement();
-			rs = stmt.executeQuery("select breakfastCount from reservation"
-					+ " where status = '예약완료' and checkIn < curdate() and checkOut >= curdate()");
+			pstmt = conn.prepareStatement("select breakfastCount from reservation"
+					+ " where status = '예약완료' and checkIn < ? and checkOut >= ?");
+			pstmt.setString(1, today());
+			pstmt.setString(2, today());
+			rs = pstmt.executeQuery();
 			while (rs.next()) {
 				total += rs.getInt("breakfastCount");
 			}
 			return total;
 		} finally {
 			JdbcUtil.close(rs);
-			JdbcUtil.close(stmt);
+			JdbcUtil.close(pstmt);
 		}
 	}
 
-	// 관리자 대시보드 : 앞으로 투숙 예정인 예약 수
+	// 대시보드 "투숙 예정"
 	public int countUpcoming(Connection conn) throws SQLException {
-		Statement stmt = null;
-		ResultSet rs = null;
-		try {
-			stmt = conn.createStatement();
-			rs = stmt.executeQuery("select count(*) from reservation where status = '예약완료' and checkOut > curdate()");
-			rs.next();
-			return rs.getInt(1);
-		} finally {
-			JdbcUtil.close(rs);
-			JdbcUtil.close(stmt);
-		}
-	}
-
-	// 객실 삭제 전에 확인 : 그 객실에 아직 끝나지 않은 예약이 몇 개인지
-	public int countActiveByRoom(Connection conn, int roomId) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		try {
-			pstmt = conn.prepareStatement(
-					"select count(*) from reservation where roomId = ? and status = '예약완료' and checkOut > curdate()");
-			pstmt.setInt(1, roomId);
+			pstmt = conn.prepareStatement("select count(*) from reservation where status = '예약완료' and checkOut > ?");
+			pstmt.setString(1, today());
 			rs = pstmt.executeQuery();
 			rs.next();
 			return rs.getInt(1);
@@ -306,14 +285,31 @@ public class ReservationDao {
 		}
 	}
 
-	// 회원 탈퇴 전에 확인 : 그 회원의 아직 끝나지 않은 예약이 몇 개인지
-	public int countActiveByUser(Connection conn, String userId) throws SQLException {
-		return selectList(conn,
-				"select * from reservation where userId = ? and status = '예약완료' and checkOut > curdate()",
-				userId, null).size();
+	// 객실 삭제 전에 확인 (남은 예약 있으면 못 지움)
+	public int countActiveByRoom(Connection conn, int roomId) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			pstmt = conn.prepareStatement(
+					"select count(*) from reservation where roomId = ? and status = '예약완료' and checkOut > ?");
+			pstmt.setInt(1, roomId);
+			pstmt.setString(2, today());
+			rs = pstmt.executeQuery();
+			rs.next();
+			return rs.getInt(1);
+		} finally {
+			JdbcUtil.close(rs);
+			JdbcUtil.close(pstmt);
+		}
 	}
 
-	// 예약 상태 변경 (취소 등)
+	// 회원 탈퇴 전에 확인
+	public int countActiveByUser(Connection conn, String userId) throws SQLException {
+		return selectList(conn,
+				"select * from reservation where userId = ? and status = '예약완료' and checkOut > ?",
+				userId, today()).size();
+	}
+
 	public void updateStatus(Connection conn, int resId, String status) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {
@@ -326,7 +322,7 @@ public class ReservationDao {
 		}
 	}
 
-	// 리뷰를 쓰면 reviewed = 1 로 표시 (같은 예약에 리뷰를 두 번 못 쓰게)
+	// 리뷰 쓰면 1 → 두 번 못 씀
 	public void updateReviewed(Connection conn, int resId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {

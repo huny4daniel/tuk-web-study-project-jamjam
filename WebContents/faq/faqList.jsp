@@ -1,11 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/header.jsp" %>
-<%--
-	자주 묻는 질문 (로그인 없이 볼 수 있음)
-	faqList.jsp?category=객실 -> 그 분류만
-	질문을 누르면 답이 펼쳐진다 (HTML 기본 태그 details / summary 사용, 자바스크립트 필요 없음)
---%>
 <%
 	request.setCharacterEncoding("utf-8");
 	String category = request.getParameter("category");
@@ -23,6 +18,7 @@
 	<h2 class="page-title">자주 묻는 질문</h2>
 	<p class="page-sub">궁금한 질문을 누르면 답변이 펼쳐집니다.</p>
 
+	<%-- 분류 탭 --%>
 	<div class="tabs">
 		<a href="faqList.jsp" class="${empty param.category ? 'on' : ''}">전체</a>
 		<a href="faqList.jsp?category=예약·결제" class="${param.category == '예약·결제' ? 'on' : ''}">예약·결제</a>
@@ -36,13 +32,14 @@
 			<p class="muted">등록된 질문이 없습니다.</p>
 		</c:if>
 		<c:forEach var="faq" items="${faqList}">
-			<details class="faq">
+			<details class="faq">   <%-- 누르면 답변 펼쳐짐 (JS 없이) --%>
 				<summary><span class="cat">${faq.category}</span><c:out value="${faq.question}"/></summary>
 				<div class="pre"><c:out value="${faq.answer}"/></div>
 			</details>
 		</c:forEach>
 	</div>
 
+	<%-- 못 찾았으면 AI 상담이나 1:1 문의로 --%>
 	<div class="box faq-more">
 		<div>
 			<h3>원하는 답을 찾지 못하셨나요?</h3>

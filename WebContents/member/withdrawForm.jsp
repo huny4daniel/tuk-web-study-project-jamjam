@@ -2,13 +2,11 @@
 <%@ page import="java.sql.*,my.util.*,my.dao.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
-<%-- 회원 탈퇴 화면 : 안내를 보여주고 비밀번호를 한 번 더 받는다 --%>
 <%
-	// 앞으로 남은 예약이 있으면 탈퇴 버튼 대신 안내만 보여준다 (처리 페이지에서도 다시 검사)
 	int activeCount = 0;
 	Connection conn = ConnectionProvider.getConnection();
 	try {
-		activeCount = new ReservationDao().countActiveByUser(conn, loginId);
+		activeCount = new ReservationDao().countActiveByUser(conn, loginId);   // 이용 예정 예약 몇 건인지
 	} finally {
 		JdbcUtil.close(conn);
 	}
@@ -24,6 +22,7 @@
 			<li>이용 예정인 예약이 있으면 먼저 마이페이지에서 취소해야 탈퇴할 수 있습니다.</li>
 		</ul>
 
+		<%-- 예약 남아 있으면 탈퇴 폼 대신 안내 --%>
 		<c:if test="${activeCount > 0}">
 			<p class="warn">이용 예정인 예약이 <b>${activeCount}건</b> 있어 탈퇴할 수 없습니다.</p>
 			<a class="btn btn-gold btn-block" href="<%= ctx %>/mypage/myPage.jsp">내 예약 보러 가기</a>

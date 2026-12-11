@@ -2,13 +2,8 @@
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
-<%--
-	결제수단 관리 : 카드를 등록해 두면 결제 화면에서 골라서 바로 결제할 수 있다. (기본 카드가 먼저 선택됨)
-	※ 카드번호 전체는 받지 않고 끝 4자리만 받는다. 실제 카드 정보는 결제할 때 토스페이먼츠 결제창에서 입력한다.
-	back : 결제 화면의 간편결제 [카드 등록] 으로 왔으면 그 결제 화면 주소의 ? 뒤 부분 → 등록하면 그 결제 화면으로 돌아간다 (cardSave.jsp)
---%>
 <%
-	// 결제 화면으로 돌아갈 주소 : 주소에 쓰는 글자(영문, 숫자, % = & . _ - +)만 허용, 아니면 무시
+	// 결제 화면에서 카드 등록하러 왔을 때 돌아갈 주소
 	String back = request.getParameter("back");
 	if (back == null || !back.matches("[A-Za-z0-9%=&._+-]{1,500}")) {
 		back = null;
@@ -35,6 +30,7 @@
 		<a href="../member/memberUpdateForm.jsp">회원 정보 수정</a>
 	</div>
 
+	<%-- 결제 화면에서 왔으면 돌아가기 링크 --%>
 	<c:if test="${not empty back}">
 		<p><a class="muted" href="<%= ctx %>/reserve/payForm.jsp?<c:out value='${back}'/>">← 결제 화면으로 돌아가기</a></p>
 	</c:if>
@@ -46,7 +42,7 @@
 			<select name="cardCompany">
 				<c:forEach var="company" items="${companies}"><option>${company}</option></c:forEach>
 			</select>
-			<input type="text" name="last4" placeholder="카드번호 끝 4자리" maxlength="4" inputmode="numeric" autocomplete="off">
+			<input type="text" name="last4" placeholder="카드번호 끝 4자리" maxlength="4" inputmode="numeric" autocomplete="off">   <%-- 카드번호는 끝 4자리만 받음 --%>
 			<input type="text" name="cardName" placeholder="별칭 (선택)" maxlength="30">
 			<input type="submit" class="btn btn-gold" value="등록">
 		</form>

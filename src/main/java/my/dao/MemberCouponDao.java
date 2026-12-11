@@ -8,7 +8,7 @@ import my.model.Coupon;
 import my.model.MemberCoupon;
 import my.util.JdbcUtil;
 
-// member_coupon 테이블 담당 DAO (회원 쿠폰함)
+// 회원 쿠폰함 (받을 때 쿠폰 정보를 복사해둠)
 public class MemberCouponDao {
 
 	private MemberCoupon makeMemberCoupon(ResultSet rs) throws SQLException {
@@ -26,7 +26,6 @@ public class MemberCouponDao {
 		return mc;
 	}
 
-	// 목록 조회 공통 (ReservationDao.selectList 와 같은 방식)
 	private List<MemberCoupon> selectList(Connection conn, String sql, String param) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -45,17 +44,32 @@ public class MemberCouponDao {
 		return list;
 	}
 
-	// 쿠폰함 : 내 쿠폰 전부 (안 쓴 것 → 지금 쓸 수 있는 것 → 기간 끝나는 순)
-	//   (endDate < curdate()) 는 기간이 지났으면 1 → 뒤로, (startDate > curdate()) 는 아직 시작 전이면 1 → 지금 쓸 수 있는 쿠폰 뒤로
+	// 쿠폰함 화면 : 사용 가능 → 기간 전 → 만료 → 사용 완료 순서
 	public List<MemberCoupon> selectByUser(Connection conn, String userId) throws SQLException {
-		return selectList(conn, "select * from member_coupon where userId = ? order by used, (endDate < curdate()), (startDate > curdate()), endDate", userId);
+		List<MemberCoupon> all = selectList(conn, "select * from member_coupon where userId = ? order by endDate", userId);
+		List<MemberCoupon> result = new ArrayList<MemberCoupon>();
+		for (int step = 1; step <= 4; step++) {   // 4번 돌면서 순서대로 담기
+			for (MemberCoupon mc : all) {
+				if ((step == 1 && mc.isUsable())
+						|| (step == 2 && !mc.isUsed() && mc.isNotStarted())
+						|| (step == 3 && !mc.isUsed() && mc.isExpired())
+						|| (step == 4 && mc.isUsed())) {
+					result.add(mc);
+				}
+			}
+		}
+		return result;
 	}
 
-	// 결제 화면 : 지금 쓸 수 있는 내 쿠폰 (안 썼고 오늘이 사용 기간 안)
+	// 결제 화면에서 고를 수 있는 쿠폰 (할인 큰 순)
 	public List<MemberCoupon> selectUsable(Connection conn, String userId) throws SQLException {
-		return selectList(conn,
-				"select * from member_coupon where userId = ? and used = 0 and curdate() between startDate and endDate"
-				+ " order by discountRate desc", userId);
+		List<MemberCoupon> result = new ArrayList<MemberCoupon>();
+		for (MemberCoupon mc : selectList(conn, "select * from member_coupon where userId = ? and used = 0 order by discountRate desc", userId)) {
+			if (mc.isUsable()) {
+				result.add(mc);
+			}
+		}
+		return result;
 	}
 
 	public MemberCoupon selectById(Connection conn, int mcId) throws SQLException {
@@ -63,7 +77,7 @@ public class MemberCouponDao {
 		return list.size() == 0 ? null : list.get(0);
 	}
 
-	// 이 회원이 이 쿠폰을 이미 받았나? (같은 쿠폰은 한 장만)
+	// 같은 쿠폰 두 장 못 받게
 	public boolean hasCoupon(Connection conn, String userId, String couponCode) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -79,7 +93,7 @@ public class MemberCouponDao {
 		}
 	}
 
-	// ★ 쿠폰 발급 : 쿠폰 정보를 복사해서 쿠폰함에 넣는다. 이미 있으면 넣지 않고 false
+	// 쿠폰 지급. 이미 있으면 false
 	public boolean issue(Connection conn, String userId, Coupon coupon) throws SQLException {
 		if (hasCoupon(conn, userId, coupon.getCouponCode())) {
 			return false;
@@ -102,7 +116,7 @@ public class MemberCouponDao {
 		}
 	}
 
-	// 예약에 쿠폰을 썼다고 표시
+	// 예약할 때 사용 처리 (어느 예약에 썼는지도 저장)
 	public void markUsed(Connection conn, int mcId, int resId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {
@@ -115,7 +129,7 @@ public class MemberCouponDao {
 		}
 	}
 
-	// 예약을 취소하면 그 예약에 썼던 쿠폰을 다시 쓸 수 있게 돌려준다
+	// 예약 취소하면 쿠폰 다시 돌려줌
 	public void restoreByRes(Connection conn, int resId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {
@@ -127,7 +141,7 @@ public class MemberCouponDao {
 		}
 	}
 
-	// 관리자 쿠폰 목록 : 이 쿠폰을 받은 회원 수
+	// 관리자 쿠폰 목록에 "지급 n명"
 	public int countByCode(Connection conn, String couponCode) throws SQLException {
 		return selectList(conn, "select * from member_coupon where couponCode = ?", couponCode).size();
 	}

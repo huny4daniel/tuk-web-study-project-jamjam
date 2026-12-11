@@ -17,13 +17,14 @@
 	<c:if test="${empty qnaList}"><p class="muted">문의가 없습니다.</p></c:if>
 	<c:forEach var="qna" items="${qnaList}">
 		<div class="qna-item">
+			<%-- answer 가 비어 있으면 답변 대기 --%>
 			<c:if test="${empty qna.answer}"><span class="badge badge-red">답변 대기</span></c:if>
 				<c:if test="${not empty qna.answer}"><span class="badge badge-green">답변 완료</span></c:if>
 			<b><c:out value="${qna.title}"/></b>
 			<span class="muted"> · ${qna.userId} · <fmt:formatDate value="${qna.regDate}" pattern="yyyy-MM-dd HH:mm"/></span>
 			<div class="pre"><c:out value="${qna.content}"/></div>
 
-			<%-- 문의마다 답변 폼이 하나씩 (이미 답변했으면 내용이 채워져 있어 수정 가능) --%>
+			<%-- 이미 답변한 것도 수정 가능 --%>
 			<form action="qnaAnswer.jsp" method="post" style="margin-top:8px;">
 				<input type="hidden" name="qnaId" value="${qna.qnaId}">
 				<textarea name="answer" style="height:70px;" placeholder="답변을 입력하세요"><c:out value="${qna.answer}"/></textarea>

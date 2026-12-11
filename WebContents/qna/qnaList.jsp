@@ -3,7 +3,6 @@
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
 <%
-	// 1:1 문의 : 위에는 문의 작성 폼, 아래에는 내가 쓴 문의와 답변
 	Connection conn = ConnectionProvider.getConnection();
 	List<Qna> qnaList = null;
 	try {
@@ -27,6 +26,7 @@
 
 	<div class="box">
 		<h3>문의하기</h3>
+		<%-- 새 문의 --%>
 		<form action="qnaWrite.jsp" method="post" onsubmit="return checkForm(this)">
 			<p><input type="text" name="title" class="full" placeholder="제목"></p>
 			<p><textarea name="content" placeholder="궁금한 점을 남겨 주시면 호텔에서 답변해 드립니다."></textarea></p>
@@ -47,6 +47,7 @@
 				<b><c:out value="${qna.title}"/></b>
 				<span class="muted"> · <fmt:formatDate value="${qna.regDate}" pattern="yyyy-MM-dd HH:mm"/></span>
 				<div class="pre"><c:out value="${qna.content}"/></div>
+				<%-- 답변 달렸으면 밑에 보여줌 --%>
 				<c:if test="${not empty qna.answer}">
 					<div class="answer">
 						<b>호텔 답변</b> <span class="muted"><fmt:formatDate value="${qna.answerDate}" pattern="yyyy-MM-dd HH:mm"/></span>

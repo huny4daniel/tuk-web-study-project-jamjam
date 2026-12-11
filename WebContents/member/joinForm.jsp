@@ -3,13 +3,12 @@
 <div class="container">
 	<div class="box form-box">
 		<h2 class="page-title">회원가입</h2>
-		<!-- 가입하기를 누르면 checkForm() 으로 먼저 검사하고, 통과하면 join.jsp 로 전송 -->
 		<form name="fr" action="join.jsp" method="post" onsubmit="return checkForm(this)">
 			<p>
 				<label>아이디</label>
 				<span class="row">
 					<input type="text" name="userId" id="userId">
-					<input type="button" class="btn btn-gray" value="중복확인" onclick="openIdCheck()">
+					<input type="button" class="btn btn-gray" value="중복확인" onclick="openIdCheck()">   <%-- 새 창으로 중복확인 --%>
 				</span>
 			</p>
 			<p><label>비밀번호</label><input type="password" name="password"></p>
@@ -22,7 +21,6 @@
 	</div>
 </div>
 <script>
-	// 수업 때 만든 아이디 중복확인 팝업과 같은 방식
 	function openIdCheck() {
 		var id = document.fr.userId.value;
 		if (id == "") {
@@ -31,6 +29,7 @@
 		}
 		window.open("joinIdCheck.jsp?userId=" + encodeURIComponent(id), "idCheck", "width=400,height=220");
 	}
+	// 필수 칸이랑 비번 확인
 	function checkForm(f) {
 		if (f.userId.value == "" || f.password.value == "" || f.name.value == "") {
 			alert("아이디, 비밀번호, 이름은 꼭 입력해야 합니다.");

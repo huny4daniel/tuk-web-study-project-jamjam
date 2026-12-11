@@ -23,7 +23,7 @@
 			<td>${review.reviewId}</td>
 			<td>${review.roomType}</td>
 			<td>${review.userId}</td>
-			<td class="stars"><c:forEach begin="1" end="${review.rating}">★</c:forEach></td>
+			<td class="stars"><c:forEach begin="1" end="${review.rating}">★</c:forEach></td>   <%-- 평점만큼 별 --%>
 			<td class="left pre"><c:out value="${review.content}"/></td>
 			<td><fmt:formatDate value="${review.regDate}" pattern="yyyy-MM-dd"/></td>
 			<td>

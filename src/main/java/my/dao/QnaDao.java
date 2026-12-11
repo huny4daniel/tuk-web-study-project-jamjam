@@ -7,9 +7,10 @@ import java.util.List;
 import my.model.Qna;
 import my.util.JdbcUtil;
 
-// qna 테이블 담당 DAO
+// 1:1 문의
 public class QnaDao {
 
+	// 목록 읽는 부분이 다 똑같아서 하나로 묶음
 	private List<Qna> selectBySql(Connection conn, String sql, String param) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -52,22 +53,22 @@ public class QnaDao {
 		}
 	}
 
-	// 이용자 : 내 문의 목록
+	// 내 문의 (최신순)
 	public List<Qna> selectByUser(Connection conn, String userId) throws SQLException {
 		return selectBySql(conn, "select * from qna where userId = ? order by regDate desc", userId);
 	}
 
-	// 관리자 : 전체 문의 (최근 순)
+	// 관리자용 전체
 	public List<Qna> selectAll(Connection conn) throws SQLException {
 		return selectBySql(conn, "select * from qna order by qnaId desc", null);
 	}
 
-	// 관리자 대시보드 : 답변 대기 문의 수
+	// 대시보드 "답변 대기" 숫자
 	public int countUnanswered(Connection conn) throws SQLException {
 		return selectBySql(conn, "select * from qna where answer is null", null).size();
 	}
 
-	// 관리자 : 답변 등록/수정
+	// 관리자 답변 등록
 	public void updateAnswer(Connection conn, int qnaId, String answer) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {

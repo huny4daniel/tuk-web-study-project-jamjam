@@ -1,15 +1,14 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,my.util.*,my.dao.*,my.model.*" %>
-<%-- 회원가입 처리 (화면 없음 : 처리 후 alert 띄우고 이동) --%>
 <% request.setCharacterEncoding("utf-8"); %>
-<%-- 폼의 name 과 Member 의 필드 이름이 같으면 setProperty="*" 가 알아서 값을 채워준다 --%>
 <jsp:useBean id="member" class="my.model.Member"/>
+<%-- 폼 값 Member 에 자동으로 담기 --%>
 <jsp:setProperty name="member" property="*"/>
 <%
 	Connection conn = ConnectionProvider.getConnection();
 	try {
 		MemberDao dao = new MemberDao();
-		if (dao.idCheck(conn, member.getUserId())) {
+		if (dao.idCheck(conn, member.getUserId())) {   // 중복 아이디
 %>
 			<script>
 				alert("이미 사용 중인 아이디입니다.");
@@ -18,7 +17,7 @@
 <%
 		} else {
 			dao.insert(conn, member);
-			// 가입축하 쿠폰을 쿠폰함에 자동으로 넣어 준다
+			// 가입 축하 쿠폰 자동 지급
 			MemberCouponDao mcDao = new MemberCouponDao();
 			for (Coupon c : new CouponDao().selectByIssueType(conn, "가입축하")) {
 				mcDao.issue(conn, member.getUserId(), c);

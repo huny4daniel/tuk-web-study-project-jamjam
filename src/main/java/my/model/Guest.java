@@ -1,13 +1,12 @@
 package my.model;
 
-// 회원이 등록해 둔 투숙객 (guest 테이블 한 줄)
-// 예약할 때 결제 화면에서 골라서 이름·연락처를 바로 채운다
+// 자주 묵는 투숙객
 public class Guest {
 	private int guestId;
-	private String userId;     // 등록한 회원
+	private String userId;
 	private String name;
 	private String phone;
-	private String relation;   // 관계 (가족, 친구, 동료 ...)
+	private String relation;
 
 	public int getGuestId() {
 		return guestId;

@@ -4,30 +4,25 @@ import java.util.UUID;
 
 import my.model.Reservation;
 
-// 결제 대기 중인 주문 (카드 결제창을 여는 동안 세션에 "PG_" + orderId 로 보관)
-//   reserve/reserve.jsp 에서 검사를 모두 마친 예약 내용을 담아 두고,
-//   토스페이먼츠 결제 승인이 끝나면 PaymentServlet 이 꺼내서 예약을 저장한다.
-//   승인 전에는 DB 에 아무것도 저장하지 않는다 (결제창을 닫으면 그냥 사라짐)
+// 결제 대기 주문. 승인 끝나기 전까지 세션에만 들고 있음 (DB 에는 아직 안 넣음)
 public class PendingOrder implements java.io.Serializable {
 	private static final long serialVersionUID = 1L;
 
-	public static final String SESSION_PREFIX = "PG_";
+	public static final String SESSION_PREFIX = "PG_";   // 세션 키 = PG_ + 주문번호
 
-	private final String orderId = UUID.randomUUID().toString();   // 토스페이먼츠 주문번호 (6~64자, 영문·숫자·-·_)
-	private String userId;           // 결제하는 회원
-	private Reservation res;         // 저장할 예약 (payMethod, payDetail 까지 채워 둠, payDetail 은 승인 후 다시 채움)
-	private int amount;              // 결제 금액 (승인 때 이 금액과 같은지 확인)
-	private String orderName;        // 결제창에 보이는 상품 이름 (예 : 디럭스 2박)
-	private int mcId;                // 쓴 쿠폰함 쿠폰 번호 (안 썼으면 0)
-	private boolean saveGuest;       // [이 투숙객 저장] 체크
-	private String cardCompanyCode;  // 간편결제 : 등록한 카드의 카드사 코드 (일반결제면 null)
-	private String cardLabel;        // 간편결제 : 등록한 카드 이름 (예 : 신한카드 ****1234)
-	private String backQuery;        // 결제를 취소했을 때 돌아갈 결제 화면 주소의 ? 뒤 부분
+	private final String orderId = UUID.randomUUID().toString();   // 토스에 보내는 주문번호
+	private String userId;
+	private Reservation res;   // 저장할 예약 (검사 다 끝난 상태)
+	private int amount;   // 결제 금액
+	private String orderName;
+	private int mcId;   // 쓴 쿠폰 (없으면 0)
+	private boolean saveGuest;
+	private String backQuery;   // 실패하면 결제 화면으로 돌아갈 주소
 
-	// 승인 결과
-	private boolean paid;            // 토스페이먼츠 승인 완료
-	private String paymentKey;       // 토스페이먼츠 결제 키 (승인·취소에 씀)
-	private int resId;               // 저장한 예약 번호 (0 이면 아직 저장 전)
+	// 승인 이후 상태
+	private boolean paid;
+	private String paymentKey;
+	private int resId;   // 저장된 예약 번호 (0 이면 아직)
 
 	public String getOrderId() {
 		return orderId;
@@ -67,18 +62,6 @@ public class PendingOrder implements java.io.Serializable {
 	}
 	public void setSaveGuest(boolean saveGuest) {
 		this.saveGuest = saveGuest;
-	}
-	public String getCardCompanyCode() {
-		return cardCompanyCode;
-	}
-	public void setCardCompanyCode(String cardCompanyCode) {
-		this.cardCompanyCode = cardCompanyCode;
-	}
-	public String getCardLabel() {
-		return cardLabel;
-	}
-	public void setCardLabel(String cardLabel) {
-		this.cardLabel = cardLabel;
 	}
 	public String getBackQuery() {
 		return backQuery;

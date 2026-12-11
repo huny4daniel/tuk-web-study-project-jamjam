@@ -2,16 +2,16 @@
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/adminHeader.jsp" %>
 <%
-	// 관리자 대시보드 : 숫자 요약 + 오늘 체크인 목록
 	Connection conn = ConnectionProvider.getConnection();
 	int roomCount = 0, upcomingCount = 0, unansweredCount = 0, breakfastToday = 0;
 	List<Reservation> todayList = null;
 	try {
 		ReservationDao resDao = new ReservationDao();
-		roomCount = new RoomDao().selectAll(conn).size();
+		// 대시보드 숫자들
+		roomCount = new RoomDao().selectCount(conn);
 		upcomingCount = resDao.countUpcoming(conn);
 		todayList = resDao.selectTodayCheckIn(conn);
-		breakfastToday = resDao.countBreakfastToday(conn);   // 오늘 아침 조식 인원 (조식 포함으로 예약한 인원)
+		breakfastToday = resDao.countBreakfastToday(conn);   // 오늘 아침 조식 인원
 		unansweredCount = new QnaDao().countUnanswered(conn);
 	} finally {
 		JdbcUtil.close(conn);
@@ -28,6 +28,7 @@
 	<div class="item">답변 대기 문의<b><a href="qna/qnaList.jsp"><%= unansweredCount %>건</a></b></div>
 </div>
 
+<%-- 오늘 들어오는 손님 (요청사항까지 같이 보이게) --%>
 <section class="group" style="margin-top:56px;">
 	<div class="group-head"><h3>오늘 체크인 예정<span class="count">${todayList.size()}건</span></h3></div>
 	<table class="list">

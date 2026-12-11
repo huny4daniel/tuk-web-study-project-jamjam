@@ -2,17 +2,40 @@
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/adminHeader.jsp" %>
 <%
+	final int ROOMS_PER_PAGE = 10;   // 한 페이지에 10실
+	int pageNumber = 1;
+	try {
+		// page 값 이상하면 그냥 1페이지
+		pageNumber = Integer.parseInt(request.getParameter("page"));
+	} catch (Exception e) {
+	}
+
 	Connection conn = ConnectionProvider.getConnection();
 	List<Room> roomList = null;
+	int totalCount = 0;
+	int pageTotal = 0;
 	try {
-		roomList = new RoomDao().selectAll(conn);
+		RoomDao dao = new RoomDao();
+		totalCount = dao.selectCount(conn);
+		// 전체 페이지 수 (수업 catalogPaging 이랑 같은 계산)
+		pageTotal = totalCount / ROOMS_PER_PAGE;
+		if (totalCount % ROOMS_PER_PAGE > 0) {
+			pageTotal++;
+		}
+		// 범위 밖 페이지 막기
+		if (pageNumber > pageTotal) pageNumber = pageTotal;
+		if (pageNumber < 1) pageNumber = 1;
+		roomList = dao.selectPage(conn, (pageNumber - 1) * ROOMS_PER_PAGE, ROOMS_PER_PAGE);   // limit 시작 위치, 개수
 	} finally {
 		JdbcUtil.close(conn);
 	}
 %>
 <c:set var="roomList" value="<%= roomList %>"/>
+<c:set var="totalCount" value="<%= totalCount %>"/>
+<c:set var="pageTotal" value="<%= pageTotal %>"/>
+<c:set var="pageNumber" value="<%= pageNumber %>"/>
 
-<h2 class="page-title">객실 관리</h2>
+<h2 class="page-title">객실 관리 <span class="muted" style="font-size:15px;">전체 ${totalCount}실</span></h2>
 <p><a class="btn btn-gold" href="roomForm.jsp">+ 새 객실 등록</a></p>
 <table class="list">
 	<tr>
@@ -40,4 +63,11 @@
 		</tr>
 	</c:forEach>
 </table>
+
+<%-- 페이지 번호 --%>
+<div class="paging">
+	<c:forEach var="i" begin="1" end="${pageTotal}">
+		<a href="roomList.jsp?page=${i}" class="${i == pageNumber ? 'on' : ''}">${i}</a>
+	</c:forEach>
+</div>
 <%@ include file="/inc/adminFooter.jsp" %>

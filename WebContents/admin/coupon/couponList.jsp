@@ -6,14 +6,15 @@
 	List<Coupon> couponList = null;
 	try {
 		couponList = new CouponDao().selectAll(conn);
+		// 쿠폰마다 몇 명이 받았는지
 		MemberCouponDao mcDao = new MemberCouponDao();
 		for (Coupon c : couponList) {
-			c.setIssuedCount(mcDao.countByCode(conn, c.getCouponCode()));   // 받은 회원 수
+			c.setIssuedCount(mcDao.countByCode(conn, c.getCouponCode()));
 		}
 	} finally {
 		JdbcUtil.close(conn);
 	}
-	String today = java.time.LocalDate.now().toString();   // 'yyyy-MM-dd' : 사용 기간 표시용
+	String today = java.time.LocalDate.now().toString();   // 상태 표시용 오늘 날짜
 %>
 <c:set var="couponList" value="<%= couponList %>"/>
 <c:set var="today" value="<%= today %>"/>
@@ -44,7 +45,7 @@
 	<form action="couponIssue.jsp" method="post" class="inline-form" onsubmit="return confirm(this.userId.value == '' ? '모든 회원에게 지급하시겠습니까?' : this.userId.value + ' 님에게 지급하시겠습니까?')">
 		<select name="couponCode">
 			<c:forEach var="coupon" items="${couponList}">
-				<c:if test="${coupon.endDate >= today}"><option value="${coupon.couponCode}">${coupon.couponCode} · <c:out value="${coupon.couponName}"/></option></c:if>
+				<c:if test="${coupon.endDate >= today}"><option value="${coupon.couponCode}">${coupon.couponCode} · <c:out value="${coupon.couponName}"/></option></c:if>   <%-- 끝난 쿠폰은 지급 목록에서 뺌 --%>
 			</c:forEach>
 		</select>
 		<input type="text" name="userId" placeholder="회원 아이디 (비우면 전체 회원)">
@@ -66,7 +67,7 @@
 			<td>${coupon.issueType}</td>
 			<td>${coupon.issuedCount}명</td>
 			<td>
-				<%-- 날짜 문자열 'yyyy-MM-dd' 는 글자 순서로 비교해도 날짜 순서와 같다 --%>
+				<%-- 날짜 글자 비교로 상태 표시 --%>
 				<c:if test="${coupon.endDate < today}"><span class="badge badge-red">기간 만료</span></c:if>
 				<c:if test="${coupon.startDate > today}"><span class="badge">시작 전</span></c:if>
 				<c:if test="${coupon.startDate <= today and coupon.endDate >= today}"><span class="badge badge-green">사용 가능</span></c:if>

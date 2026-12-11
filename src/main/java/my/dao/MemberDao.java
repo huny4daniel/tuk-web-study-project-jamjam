@@ -7,10 +7,7 @@ import java.util.List;
 import my.model.Member;
 import my.util.JdbcUtil;
 
-// member 테이블 담당 DAO
-// ※ 이 프로젝트의 모든 DAO 는 Connection 을 받아서 쓰기만 하고 닫지 않는다.
-//    Connection 은 JSP 에서 finally { JdbcUtil.close(conn); } 로 한 번만 닫는다.
-//    (한 페이지에서 DAO 메서드를 여러 번 호출해도 같은 연결을 계속 쓸 수 있게 하려고)
+// 회원
 public class MemberDao {
 
 	public void insert(Connection conn, Member member) throws SQLException {
@@ -18,7 +15,7 @@ public class MemberDao {
 		try {
 			pstmt = conn.prepareStatement(
 					"insert into member (userId, password, name, phone, email, registerTime)"
-					+ " values (?, ?, ?, ?, ?, now())");
+					+ " values (?, ?, ?, ?, ?, now())");   // 가입 시각은 DB 시간으로
 			pstmt.setString(1, member.getUserId());
 			pstmt.setString(2, member.getPassword());
 			pstmt.setString(3, member.getName());
@@ -30,7 +27,7 @@ public class MemberDao {
 		}
 	}
 
-	// 이미 있는 아이디면 true
+	// 아이디 중복확인 (있으면 true)
 	public boolean idCheck(Connection conn, String userId) throws SQLException {
 		return selectById(conn, userId) != null;
 	}
@@ -59,7 +56,7 @@ public class MemberDao {
 		return member;
 	}
 
-	// 아이디/비밀번호가 맞으면 회원 정보, 틀리면 null
+	// 아이디 비번 맞으면 회원 정보, 틀리면 null
 	public Member login(Connection conn, String userId, String password) throws SQLException {
 		Member member = selectById(conn, userId);
 		if (member != null && member.getPassword().equals(password)) {
@@ -68,7 +65,7 @@ public class MemberDao {
 		return null;
 	}
 
-	// 관리자 : 전체 회원 목록
+	// 관리자 회원 목록 (비번은 안 읽음)
 	public List<Member> selectAll(Connection conn) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -92,7 +89,6 @@ public class MemberDao {
 		return list;
 	}
 
-	// 회원 탈퇴 : 회원 정보만 지운다 (예약, 리뷰, 문의 기록은 남김)
 	public void delete(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {

@@ -2,18 +2,14 @@
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
-<%--
-	쿠폰함 : 위에는 내가 가진 디지털 쿠폰, 아래에는 지금 받을 수 있는 쿠폰(다운로드형)
-	쿠폰은 결제 화면에서 골라서 쓴다 (번호를 입력하지 않음)
---%>
 <%
 	Connection conn = ConnectionProvider.getConnection();
 	List<MemberCoupon> myList = null;
 	List<Coupon> downList = new ArrayList<Coupon>();
 	try {
 		MemberCouponDao mcDao = new MemberCouponDao();
-		myList = mcDao.selectByUser(conn, loginId);
-		// 받을 수 있는 쿠폰 중 아직 안 받은 것만
+		myList = mcDao.selectByUser(conn, loginId);   // 내 쿠폰 (쓸 수 있는 것부터)
+		// 받을 수 있는 쿠폰 중에 아직 안 받은 것만
 		for (Coupon c : new CouponDao().selectByIssueType(conn, "다운로드")) {
 			if (!mcDao.hasCoupon(conn, loginId, c.getCouponCode())) {
 				downList.add(c);
@@ -45,7 +41,7 @@
 		<c:if test="${empty myList}"><p class="muted">가진 쿠폰이 없습니다.</p></c:if>
 		<div class="coupons">
 			<c:forEach var="mc" items="${myList}">
-				<div class="coupon ${mc.usable ? '' : 'off'}">
+				<div class="coupon ${mc.usable ? '' : 'off'}">   <%-- 못 쓰는 쿠폰은 흐리게 --%>
 					<div class="rate">${mc.discountRate}<small>%</small></div>
 					<div class="info">
 						<b><c:out value="${mc.couponName}"/></b>

@@ -2,23 +2,22 @@
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/header.jsp" %>
 <%
-	// 메인 화면 : 예약이 많은 인기 객실 유형 3개를 가져온다 (호실이 아니라 유형 단위)
 	Connection conn = ConnectionProvider.getConnection();
 	List<RoomType> popularList = null;
 	try {
 		RoomDao roomDao = new RoomDao();
-		popularList = roomDao.selectPopularTypes(conn, 3);
+		popularList = roomDao.selectPopularTypes(conn, 3);   // 예약 많은 유형 3개
 	} finally {
 		JdbcUtil.close(conn);
 	}
 
-	// 검색 띠의 날짜 기본값 : 오늘 체크인, 내일 체크아웃 ('yyyy-MM-dd' 문자열)
+	// 검색 칸 기본값 오늘~내일
 	String today = java.time.LocalDate.now().toString();
 	String tomorrow = java.time.LocalDate.now().plusDays(1).toString();
 %>
 <c:set var="popularList" value="<%= popularList %>"/>
 
-<!-- 가로로 긴 바다 사진 + 바로 아래 붙은 빠른 검색 -->
+<%-- 화면 가득 바다 사진 --%>
 <section class="hero">
 	<div class="photo">
 		<div class="txt">
@@ -28,15 +27,13 @@
 		</div>
 	</div>
 
-	<!-- 검색 버튼을 누르면 객실 목록 페이지로 날짜/인원이 전달된다 (GET 방식)
-	     체크인·체크아웃 칸을 누르면 기간 선택 달력(js/rangePicker.js)이 열린다. 칸은 readonly(숫자 입력 불가), 실제 값은 hidden 칸 -->
+	<%-- 날짜 먼저 고르는 흐름의 시작 --%>
 	<form class="search-bar" action="<%= ctx %>/room/roomList.jsp" method="get" onsubmit="return checkDate(this)" data-range-picker data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}">
 		<div class="field"><label for="checkInText">체크인</label><input type="text" id="checkInText" class="rp-in" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkIn" value="<%= today %>"></div>
 		<div class="field"><label for="checkOutText">체크아웃</label><input type="text" id="checkOutText" class="rp-out" readonly inputmode="none" autocomplete="off" placeholder="날짜 선택"><input type="hidden" name="checkOut" value="<%= tomorrow %>"></div>
-		<%-- 인원 : 칸을 누르면 [−] [+] 패널(js/guestPicker.js)이 열린다. 실제 값은 hidden 칸 --%>
 		<div class="field guest-picker" data-guest-picker data-max="5"><label for="guestsText">인원</label><button type="button" id="guestsText" class="gp-toggle">성인 2명</button><input type="hidden" name="guests" value="2"><input type="hidden" name="children" value="0"></div>
 		<input type="submit" class="btn btn-gold" value="객실 검색">
-		<div class="range-picker" hidden></div>
+		<div class="range-picker" hidden></div>   <%-- 달력 패널 (rangePicker.js) --%>
 	</form>
 </section>
 
@@ -61,9 +58,7 @@
 			<div><span class="eyebrow">BEST</span><h2>지금 가장 인기 있는 객실</h2></div>
 			<a href="<%= ctx %>/room/typeList.jsp">전체 객실 보기 →</a>
 		</div>
-		<%-- 인기 객실 : 호실이 아니라 객실 유형 카드. 누르면 객실 정보 팝업 → [예약하기] → 팝업 안 달력에서 날짜 선택 → 결제 화면
-		     (카드 주소는 객실 상세 : 새 탭으로 열 때만 씀) --%>
-		<div class="cards" data-type-popup="calendar">
+		<div class="cards" data-type-popup="calendar">   <%-- 카드 누르면 객실 정보 → 날짜 고르기 팝업 --%>
 			<c:forEach var="type" items="${popularList}">
 				<c:set var="cardHref" value="${pageContext.request.contextPath}/room/roomDetail.jsp?roomType=${type.room.typeParam}"/>
 				<c:set var="cardNote" value="${type.totalCount}실 운영 · 리뷰 ${type.reviewCount}개"/>
@@ -72,11 +67,11 @@
 		</div>
 	</section>
 
-	<!-- 뷰 가이드 : 전망별 설명과 추천 시간대 -->
 	<section class="section">
 		<div class="section-head">
 			<div><span class="eyebrow">VIEW GUIDE</span><h2>창밖 풍경으로 고르는 객실</h2></div>
 		</div>
+		<%-- 전망 소개 --%>
 		<div class="views">
 			<div class="view-item">
 				<span class="tag">OCEAN</span>
@@ -132,9 +127,8 @@
 <script src="<%= ctx %>/js/rangePicker.js?v=4"></script>
 <script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
 <script>
-	// 체크인/체크아웃 둘 중 하나만 넣었거나 순서가 거꾸로면 막기
 	function checkDate(f) {
-		if ((f.checkIn.value == "") != (f.checkOut.value == "")) {
+		if ((f.checkIn.value == "") != (f.checkOut.value == "")) {   // 둘 중 하나만 고른 경우
 			alert("체크인과 체크아웃 날짜를 모두 선택하세요.");
 			return false;
 		}

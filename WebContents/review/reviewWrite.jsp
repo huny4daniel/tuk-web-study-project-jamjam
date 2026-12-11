@@ -1,11 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
-<%--
-	리뷰 등록 처리
-	★ "숙박을 마친 사용자만" 쓸 수 있도록 서버에서 다시 한 번 검사한다.
-	   (화면에서 버튼을 숨겨도 주소를 직접 입력하면 들어올 수 있기 때문)
---%>
 <%
 	request.setCharacterEncoding("utf-8");
 	String loginId = (String) session.getAttribute("LOGIN");
@@ -19,6 +14,7 @@
 		ReservationDao resDao = new ReservationDao();
 		Reservation res = resDao.selectById(conn, resId);
 
+		// 리뷰 쓸 수 있는 예약인지 서버에서 다시 확인
 		if (res == null || !res.getUserId().equals(loginId)) {
 			error = "본인의 예약에만 리뷰를 쓸 수 있습니다.";
 		} else if (res.isReviewed()) {
@@ -35,9 +31,10 @@
 			review.setRoomType(res.getRoomType());
 			review.setRating(rating);
 			review.setContent(content);
-			new ReviewDao().insert(conn, review);                    // ① 리뷰 저장
-			resDao.updateReviewed(conn, resId);                      // ② 이 예약은 리뷰 작성 완료로 표시
-			new RoomDao().addRating(conn, res.getRoomId(), rating);  // ③ 객실 평균 평점, 리뷰 수 갱신
+			// 리뷰 저장 → 이 예약 리뷰 완료 표시 → 평균 평점 반영
+			new ReviewDao().insert(conn, review);
+			resDao.updateReviewed(conn, resId);
+			new RoomDao().addRating(conn, res.getRoomId(), rating);
 		}
 	} finally {
 		JdbcUtil.close(conn);

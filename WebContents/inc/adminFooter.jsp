@@ -1,5 +1,5 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- 관리자 화면 공통 아랫부분 --%>
+<%-- adminHeader 에서 연 태그 닫기 --%>
 </div>
 </body>
 </html>

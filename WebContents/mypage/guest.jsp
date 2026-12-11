@@ -2,10 +2,6 @@
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
 <%@ include file="/inc/header.jsp" %>
-<%--
-	투숙객 관리 : 함께 묵는 사람(가족, 친구 ...)을 등록해 두면
-	결제 화면에서 골라서 투숙객 이름과 연락처를 바로 채울 수 있다.
---%>
 <%
 	Connection conn = ConnectionProvider.getConnection();
 	List<Guest> guestList = null;
@@ -18,6 +14,7 @@
 <c:set var="guestList" value="<%= guestList %>"/>
 <div class="container">
 	<h2 class="page-title">투숙객 관리</h2>
+	<%-- 마이페이지 탭 메뉴 --%>
 	<div class="tabs">
 		<a href="myPage.jsp">예약 · 리뷰</a>
 		<a href="coupon.jsp">쿠폰함</a>
@@ -30,6 +27,7 @@
 	<div class="box">
 		<h3>투숙객 등록</h3>
 		<p class="muted" style="margin-top:-10px;">자주 함께 묵는 분을 등록해 두면 예약할 때 골라서 바로 불러올 수 있습니다. (최대 10명)</p>
+		<%-- 등록해두면 결제 화면에서 불러오기 됨 --%>
 		<form action="guestSave.jsp" method="post" class="guest-form" onsubmit="return checkForm(this)">
 			<input type="text" name="name" placeholder="이름" maxlength="50">
 			<input type="text" name="phone" placeholder="연락처 010-0000-0000" maxlength="20">

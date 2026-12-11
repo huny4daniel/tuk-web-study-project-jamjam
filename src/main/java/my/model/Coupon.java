@@ -1,17 +1,14 @@
 package my.model;
 
-// 쿠폰 정보 (coupon 테이블 한 줄)
+// 쿠폰 원본 (관리자가 만드는 쿠폰)
 public class Coupon {
 	private String couponCode;
 	private String couponName;
 	private int discountRate;
-	// 날짜는 'yyyy-MM-dd' 문자열로 다룸
 	private String startDate;
 	private String endDate;
-	// 받는 방법 : '가입축하'(회원가입 때 자동 지급) / '다운로드'(쿠폰함에서 직접 받기) / '관리자지급'
-	private String issueType;
-	// 관리자 화면용 : 이 쿠폰을 받은 회원 수 (테이블 컬럼 아님)
-	private int issuedCount;
+	private String issueType;   // 가입축하(자동) / 다운로드 / 지급
+	private int issuedCount;   // 몇 명한테 나갔는지 (화면용)
 
 	public String getCouponCode() {
 		return couponCode;

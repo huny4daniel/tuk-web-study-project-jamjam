@@ -7,7 +7,7 @@ import java.util.List;
 import my.model.Faq;
 import my.util.JdbcUtil;
 
-// faq 테이블 담당 DAO
+// 자주 묻는 질문
 public class FaqDao {
 
 	private Faq makeFaq(ResultSet rs) throws SQLException {
@@ -19,15 +19,14 @@ public class FaqDao {
 		return faq;
 	}
 
-	// 분류별 목록 : category 가 비어 있으면 전체
-	//   (객실 검색과 같은 "항상 참" 방식 : 분류를 안 고르면 like '%' 로 전부 나옴)
+	// 분류로 거르기, 비어 있으면 전체
 	public List<Faq> selectList(Connection conn, String category) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Faq> list = new ArrayList<Faq>();
 		try {
 			pstmt = conn.prepareStatement("select * from faq where category like ? order by category, faqId");
-			pstmt.setString(1, (category == null || category.equals("")) ? "%" : category);
+			pstmt.setString(1, (category == null || category.equals("")) ? "%" : category);   // % 면 전부 걸림
 			rs = pstmt.executeQuery();
 			while (rs.next()) {
 				list.add(makeFaq(rs));
@@ -39,6 +38,7 @@ public class FaqDao {
 		return list;
 	}
 
+	// 수정 폼 채울 때
 	public Faq selectById(Connection conn, int faqId) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;

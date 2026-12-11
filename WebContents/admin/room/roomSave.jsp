@@ -2,17 +2,10 @@
 <%@ page import="com.oreilly.servlet.*,com.oreilly.servlet.multipart.*" %>
 <%@ page import="java.io.*,java.nio.file.Files,java.sql.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/adminCheck.jsp" %>
-<%--
-	객실 등록 / 수정 처리 (사진 업로드 포함)
-	① cos.jar 의 MultipartRequest 로 사진을 받아서 임시 폴더에 잠깐 저장 (수업 movieupload.jsp 와 같은 방식)
-	② 그 파일을 byte 배열로 읽어서 DB(room.photo, LONGBLOB)에 저장
-	③ 임시 파일은 지운다  → 사진이 DB 에 있으므로 서버를 Clean 해도, 다른 PC 에서도 그대로 보인다
-	roomId 가 0 이면 새로 등록(insert), 아니면 수정(update)
---%>
 <%
-	// 톰캣이 웹 앱마다 만들어 주는 임시 폴더
+	// 사진은 임시 폴더에 받았다가 바로 DB 로 옮김 (수업 movieupload.jsp 방식)
 	File tempDir = (File) application.getAttribute("javax.servlet.context.tempdir");
-	MultipartRequest multi = new MultipartRequest(request, tempDir.getAbsolutePath(), 10 * 1024 * 1024, "utf-8",
+	MultipartRequest multi = new MultipartRequest(request, tempDir.getAbsolutePath(), 10 * 1024 * 1024, "utf-8",   // 10MB 까지
 			new DefaultFileRenamePolicy());
 
 	Room room = new Room();
@@ -30,26 +23,25 @@
 	room.setAmenities(multi.getParameter("amenities"));
 	room.setDescription(multi.getParameter("description"));
 
-	// 사진을 골랐으면 파일 내용을 읽어서 Room 에 담고, 임시 파일은 삭제
-	File photoFile = multi.getFile("photo");             // 파일을 안 골랐으면 null
+	// 사진 올렸으면 바이트로 읽어서 넣고 임시 파일은 지움
+	File photoFile = multi.getFile("photo");
 	if (photoFile != null) {
 		room.setPhotoData(Files.readAllBytes(photoFile.toPath()));
-		room.setPhotoType(multi.getContentType("photo"));  // 예) image/jpeg
+		room.setPhotoType(multi.getContentType("photo"));
 		photoFile.delete();
 	}
 
 	Connection conn = ConnectionProvider.getConnection();
 	try {
 		RoomDao dao = new RoomDao();
-		if (room.getRoomId() == 0) {
-			dao.insert(conn, room);    // 사진이 없으면 photo 는 NULL -> photo.jsp 가 유형·전망에 맞는 기본 그림을 보여줌
+		if (room.getRoomId() == 0) {   // roomId 0 이면 새 객실
+			dao.insert(conn, room);
 		} else {
-			dao.update(conn, room);              // 사진을 뺀 정보 수정
+			dao.update(conn, room);
 			if (room.getPhotoData() != null) {
-				dao.updatePhoto(conn, room);     // 새 사진을 골랐을 때만 사진도 바꿈
-			} else if (multi.getParameter("photoReset") != null) {
-				// [기본 사진 쓰기] 체크 : photo 를 NULL 로 -> photo.jsp 가 유형·전망에 맞는 기본 그림을 보여줌
-				dao.updatePhoto(conn, room);     // photoData, photoType 이 null 이므로 NULL 로 저장된다
+				dao.updatePhoto(conn, room);
+			} else if (multi.getParameter("photoReset") != null) {   // 기본 그림으로 되돌리기 (photo = null)
+				dao.updatePhoto(conn, room);
 			}
 		}
 	} finally {

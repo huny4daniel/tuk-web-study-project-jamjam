@@ -7,10 +7,9 @@ import java.util.List;
 import my.model.Guest;
 import my.util.JdbcUtil;
 
-// guest 테이블 담당 DAO (회원별 등록 투숙객)
+// 자주 묵는 투숙객 (결제 화면에서 불러오기)
 public class GuestDao {
 
-	// 내 투숙객 목록 (등록한 순)
 	public List<Guest> selectByUser(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -35,7 +34,7 @@ public class GuestDao {
 		return list;
 	}
 
-	// 같은 이름 + 연락처로 이미 등록돼 있나? (결제 화면에서 저장할 때 중복 방지)
+	// 같은 사람 두 번 저장 안 되게
 	public boolean exists(Connection conn, String userId, String name, String phone) throws SQLException {
 		for (Guest g : selectByUser(conn, userId)) {
 			if (g.getName().equals(name) && g.getPhone().equals(phone)) {
@@ -59,7 +58,7 @@ public class GuestDao {
 		}
 	}
 
-	// 본인이 등록한 투숙객만 지운다 (where 에 userId 도 같이 넣어서 남의 것은 못 지움)
+	// 본인 것만 지워지게 userId 도 같이 조건
 	public void delete(Connection conn, int guestId, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {
@@ -72,7 +71,7 @@ public class GuestDao {
 		}
 	}
 
-	// 회원 탈퇴 : 등록한 투숙객(개인정보)도 함께 지운다
+	// 회원 탈퇴할 때
 	public void deleteByUser(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {

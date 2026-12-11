@@ -1,7 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/loginCheck.jsp" %>
-<%-- 결제수단 등록 처리 (아이디는 폼이 아니라 세션 값) : 첫 번째 카드는 자동으로 기본 카드가 된다 --%>
 <%
 	request.setCharacterEncoding("utf-8");
 	String loginId = (String) session.getAttribute("LOGIN");
@@ -10,7 +9,7 @@
 	String cardName = request.getParameter("cardName") == null ? "" : request.getParameter("cardName").trim();
 	if (cardName.length() > 30) cardName = cardName.substring(0, 30);
 	String msg = "카드를 등록했습니다.";
-	// 결제 화면의 [카드 등록] 으로 왔으면 등록 후 그 결제 화면으로 (card.jsp 와 같은 글자만 허용)
+	// 결제 화면에서 왔으면 돌아갈 주소. 이상한 글자 있으면 무시
 	String back = request.getParameter("back");
 	if (back == null || !back.matches("[A-Za-z0-9%=&._+-]{1,500}")) {
 		back = null;
@@ -21,12 +20,13 @@
 	try {
 		PayCardDao dao = new PayCardDao();
 		List<PayCard> cardList = dao.selectByUser(conn, loginId);
-		boolean exists = false;   // 같은 카드사 + 끝 4자리로 이미 등록돼 있나?
+		boolean exists = false;
+		// 같은 카드 이미 있는지
 		for (PayCard c : cardList) {
 			if (c.getCardCompany().equals(company) && c.getLast4().equals(last4)) exists = true;
 		}
 
-		if (!Arrays.asList(PayCard.COMPANIES).contains(company)) {
+		if (!PayCard.isCompany(company)) {
 			msg = "카드사를 선택하세요.";
 		} else if (!PayCard.isLast4(last4)) {
 			msg = "카드번호 끝 4자리를 숫자로 입력하세요.";
@@ -38,17 +38,17 @@
 			PayCard card = new PayCard();
 			card.setUserId(loginId);
 			card.setCardCompany(company);
-			card.setCardName(cardName.equals("") ? company : cardName);   // 별칭이 없으면 카드사 이름
+			card.setCardName(cardName.equals("") ? company : cardName);
 			card.setLast4(last4);
-			card.setDefaultCard(cardList.size() == 0);
+			card.setDefaultCard(cardList.size() == 0);   // 첫 카드면 기본 카드로
 			dao.insert(conn, card);
 			saved = true;
 		}
 	} finally {
 		JdbcUtil.close(conn);
 	}
-	// 다음 주소 : 등록했고 결제 화면에서 왔으면 결제 화면, 아니면 결제수단 화면 (결제 화면에서 왔으면 back 유지)
 	String next = "card.jsp" + (back != null ? "?back=" + java.net.URLEncoder.encode(back, "UTF-8") : "");
+	// 결제 화면에서 등록하러 왔으면 다시 결제 화면으로
 	if (saved && back != null) {
 		next = request.getContextPath() + "/reserve/payForm.jsp?" + back;
 	}

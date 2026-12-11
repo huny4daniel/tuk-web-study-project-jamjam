@@ -2,15 +2,14 @@ package my.model;
 
 import java.util.Date;
 
-// 1:1 문의 (qna 테이블 한 줄)
+// 1:1 문의
 public class Qna {
 	private int qnaId;
 	private String userId;
 	private String title;
 	private String content;
-	// null 이면 답변 대기
 	private String answer;
-	private Date regDate;
+	private Date regDate;   // null 이면 답변 대기
 	private Date answerDate;
 
 	public int getQnaId() {

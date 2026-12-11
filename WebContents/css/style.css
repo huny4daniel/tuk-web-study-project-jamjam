@@ -1,31 +1,24 @@
 @charset "utf-8";
-/* =========================================================
-   호텔 잠잠 - 공통 스타일 (모든 페이지가 이 파일 하나를 씀)
-   콘셉트 : 밤바다 - 짙은 밤바다 바탕 + 모래빛 글자, 포인트는 바다유리색 하나
-            각진 모서리, 가는 선, 얇은 명조 제목으로 절제된 고급스러움
-   1) 색/글꼴 변수  2) 기본  3) 헤더/푸터  4) 공통 부품(버튼, 표, 폼, 배지)
-   5) 메인  6) 객실 목록/상세  7) 마이페이지/정보 페이지  8) 관리자 화면
-   ========================================================= */
 
-/* ---------- 1) 색 / 글꼴 변수 : 여기 값만 바꾸면 전체 분위기가 바뀜 ---------- */
+/* "밤바다" 테마 : 색은 여기 변수만 바꾸면 전체가 바뀜 */
 :root {
-	--bg: #0f1a24;           /* 페이지 바탕 (밤바다) */
-	--panel: #152330;        /* 카드, 상자, 입력칸 */
-	--panel-2: #1b2b3a;      /* 한 단계 밝은 면 (마우스 올림, 표 머리) */
-	--line: #2a3a48;         /* 가는 구분선 */
-	--text: #e7e3da;         /* 본문 글자 (모래빛) */
-	--soft: #97a3ab;         /* 보조 글자 */
-	--glass: #a9c9c4;        /* 포인트 색 (바다유리) - 버튼, 강조 */
+	--bg: #0f1a24;   /* 바탕 (밤바다) */
+	--panel: #152330;
+	--panel-2: #1b2b3a;
+	--line: #2a3a48;
+	--text: #e7e3da;   /* 글자 (모래빛) */
+	--soft: #97a3ab;
+	--glass: #a9c9c4;   /* 포인트 색 하나 (바다유리) */
 	--glass-hover: #c3dcd8;
 	--glass-soft: rgba(169, 201, 196, 0.12);
-	--danger: #e3a19a;       /* 취소, 삭제 */
-	--font: "Pretendard", "맑은 고딕", "Malgun Gothic", sans-serif;   /* 본문, 제목 모두 Pretendard */
+	--danger: #e3a19a;
+	--font: "Pretendard", "맑은 고딕", "Malgun Gothic", sans-serif;
 	--display: var(--font);
-	--radius: 4px;           /* 이미지·입력칸 모서리 (아주 살짝 둥글게) */
-	color-scheme: dark;      /* 달력, 스크롤바 같은 브라우저 기본 부품도 어둡게 */
+	--radius: 4px;   /* 모서리 살짝만 */
+	color-scheme: dark;
 }
 
-/* ---------- 2) 기본 ---------- */
+/* 기본 */
 * { box-sizing: border-box; }
 body {
 	margin: 0;
@@ -44,14 +37,15 @@ img { border: 0; max-width: 100%; border-radius: var(--radius); }
 h1, h2, h3 { margin: 0 0 12px 0; font-family: var(--display); font-weight: 600; line-height: 1.4; letter-spacing: -0.02em; }
 h3 { font-size: 19px; font-weight: 600; }
 :focus-visible { outline: 1px solid var(--glass); outline-offset: 3px; }
+/* 공통 레이아웃, 제목 */
 .container { width: min(1160px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 90px 0; }
 .page-title { font-size: 40px; font-weight: 700; margin-bottom: 8px; }
 .page-sub { color: var(--soft); margin: 0 0 36px 0; }
 .eyebrow { display: inline-block; font-size: 12px; letter-spacing: 0.2em; color: var(--glass); margin-bottom: 10px; }
 .muted { color: var(--soft); font-size: 13px; }
-.pre { white-space: pre-line; }   /* 줄바꿈 그대로 보여주기 (리뷰, 문의 내용) */
+.pre { white-space: pre-line; }
 
-/* ---------- 3) 이용자 화면 헤더 / 푸터 ---------- */
+/* 위쪽 메뉴 */
 .site-header { background-color: rgba(15, 26, 36, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .site-header .inner { width: min(1160px, calc(100% - 32px)); margin: 0 auto; height: 76px; display: flex; align-items: center; gap: 16px; }
 .site-header .logo { font-family: var(--display); font-size: 19px; font-weight: 700; letter-spacing: 0.25em; margin-right: 40px; }
@@ -64,29 +58,29 @@ h3 { font-size: 19px; font-weight: 600; }
 .site-header .util .lang { display: flex; gap: 2px; font-size: 12px; letter-spacing: 0.08em; }
 .site-header .util .lang a { padding: 2px 6px; color: var(--soft); }
 .site-header .util .lang a.on { color: var(--bg); background: var(--glass); }
-/* 영어 번역 중일 때 오른쪽 위에 작은 안내 (inc/translate.jsp) */
-html.translating body::after { content: "Translating…"; position: fixed; top: 86px; right: 24px; z-index: 30; padding: 6px 12px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--soft); }
+html.translating body::after { content: "Translating…"; position: fixed; top: 86px; right: 24px; z-index: 30; padding: 6px 12px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--soft); }   /* 번역 중 표시 */
 .site-header .util .btn-line { padding: 8px 16px; border: 1px solid var(--line); color: var(--text); background: transparent; transition: border-color 0.2s; }
 .site-header .util .btn-line:hover { border-color: var(--glass); }
 
+/* 아래쪽 정보 */
 .site-footer { color: var(--soft); font-size: 13px; line-height: 1.9; margin-top: 120px; }
 .site-footer .inner { width: min(1160px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 24px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; }
 .site-footer .brand { font-family: var(--display); font-size: 19px; font-weight: 700; letter-spacing: 0.25em; color: var(--text); margin-bottom: 8px; }
 .site-footer b { color: var(--text); font-weight: 600; display: block; margin-bottom: 4px; }
 .site-footer .copy { width: min(1160px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 32px 0; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px 24px; flex-wrap: wrap; }
 .site-footer .copy > div:last-child { opacity: 0.7; }
-.site-footer .policy { display: flex; flex-wrap: wrap; }   /* 약관 이름 (링크 없이 글자만) */
+.site-footer .policy { display: flex; flex-wrap: wrap; }
 .site-footer .policy span + span::before { content: "·"; margin: 0 10px; opacity: 0.5; }
-.site-footer .policy b { display: inline; margin: 0; }   /* 개인정보처리방침만 진하게 (.site-footer b 의 줄바꿈 없앰) */
+.site-footer .policy b { display: inline; margin: 0; }
 
-/* ---------- 4) 공통 부품 ---------- */
+/* 버튼 */
 .btn {
 	display: inline-block; padding: 11px 22px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer;
 	background-color: var(--panel-2); color: var(--text); font-size: 14px; font-weight: 400; font-family: var(--font);
 	letter-spacing: 0.04em; transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 .btn:hover { border-color: var(--glass); }
-.btn-gold { background-color: var(--glass); border-color: var(--glass); color: var(--bg); font-weight: 600; }   /* 메인 버튼 (바다유리) */
+.btn-gold { background-color: var(--glass); border-color: var(--glass); color: var(--bg); font-weight: 600; }
 .btn-gold:hover { background-color: var(--glass-hover); border-color: var(--glass-hover); }
 .btn-line { background-color: transparent; color: var(--text); border: 1px solid var(--line); }
 .btn-gray { background-color: transparent; color: var(--soft); }
@@ -95,12 +89,11 @@ html.translating body::after { content: "Translating…"; position: fixed; top: 
 .btn-small { padding: 6px 14px; font-size: 12px; }
 .btn-block { display: block; width: 100%; text-align: center; padding: 16px; font-size: 15px; letter-spacing: 0.12em; }
 
-/* 카드(.box) : 핵심 정보나 주요 행동(예약, 결제, 등록 폼)만 담는다. 단순히 정보를 나누는 곳은 아래 .group 을 쓴다 */
+/* 박스, 묶음 */
 .box { background-color: var(--panel); border: 1px solid var(--line); padding: 32px; margin-bottom: 24px; }
 .box > h3:first-child, .box > .eyebrow + h3 { margin-bottom: 16px; }
-.box-key { border: 1px solid #34495a; border-top: 3px solid var(--glass); background-color: #1c2f40; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }   /* 화면에서 가장 중요한 카드 (예약하기, 결제하기) */
+.box-key { border: 1px solid #34495a; border-top: 3px solid var(--glass); background-color: #1c2f40; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
 
-/* 묶음(.group) : 배경·테두리 없이 제목 크기·굵기와 여백만으로 구분 (카드 대신) */
 .group { margin: 0 0 88px 0; }
 .group:last-child { margin-bottom: 0; }
 .group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 20px; }
@@ -109,21 +102,18 @@ html.translating body::after { content: "Translating…"; position: fixed; top: 
 .group-head .desc { flex-basis: 100%; color: var(--soft); font-size: 14px; }
 .group-head a { font-size: 13px; color: var(--soft); }
 .group-head a:hover { color: var(--text); }
-/* 묶음 안의 작은 제목 : 한 단계 아래 위계 (예 : 결제 화면의 예약자 / 투숙객 / 요청사항) */
 .sub-title { font-size: 15px; font-weight: 600; margin: 32px 0 12px 0; }
 .sub-title:first-child, .group-head + .sub-title { margin-top: 0; }
 .sub-title .muted { font-weight: 400; margin-left: 4px; }
-/* 결과가 없을 때 안내 */
 .empty { padding: 40px 0; color: var(--soft); text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-/* 마이페이지 맨 위 내 정보 : 카드 없이 큰 이름 + 작은 연락처 */
 .profile { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 56px; }
 .profile .who { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
 .profile .who span { font-size: 14px; font-weight: 400; color: var(--soft); margin-left: 8px; letter-spacing: 0; }
 .profile .meta { color: var(--soft); font-size: 14px; margin-top: 6px; }
-/* 카드 안을 두 부분으로 나눌 때 (관리자 쿠폰 등록 / 지급) */
 .box .part + .part { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 28px; }
 .inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
+/* 목록 표 */
 table.list { width: 100%; border-collapse: collapse; font-size: 14px; border-top: 1px solid var(--line); }
 table.list th { padding: 14px 10px; font-weight: 400; color: var(--soft); font-size: 12px; letter-spacing: 0.08em; border-bottom: 1px solid var(--line); }
 table.list td { border-bottom: 1px solid var(--line); padding: 14px 10px; text-align: center; }
@@ -131,6 +121,7 @@ table.list tr:hover td { background-color: var(--panel); }
 table.list td.left { text-align: left; }
 .box table.list tr:hover td { background-color: var(--panel-2); }
 
+/* 입력 폼 */
 table.form { width: 100%; border-collapse: collapse; }
 table.form th { width: 150px; text-align: left; font-weight: 400; color: var(--soft); vertical-align: top; padding: 22px 0 10px 0; }
 table.form td { padding: 10px 0; }
@@ -146,6 +137,7 @@ input[type=checkbox] { accent-color: var(--glass); width: 16px; height: 16px; ve
 textarea { width: 100%; height: 130px; resize: vertical; }
 .full { width: 100%; }
 
+/* 뱃지, 별점 */
 .badge { display: inline-block; padding: 2px 10px; font-size: 12px; border: 1px solid var(--line); color: var(--soft); margin-right: 4px; }
 .badge-gold { color: #d9c7a3; border-color: rgba(217, 199, 163, 0.4); }
 .badge-blue { color: #a9bcd9; border-color: rgba(169, 188, 217, 0.4); }
@@ -153,6 +145,7 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .badge-red { color: var(--danger); border-color: rgba(227, 161, 154, 0.4); }
 .stars { color: var(--glass); letter-spacing: 1px; }
 
+/* 로그인·가입 같은 가운데 작은 폼 */
 .form-box { width: min(440px, 100%); margin: 30px auto; padding: 48px 40px; }
 .form-box .page-title { text-align: center; font-size: 28px; }
 .form-box .page-sub { text-align: center; }
@@ -161,34 +154,30 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .form-box input[type=text], .form-box input[type=password], .form-box input[type=email] { width: 100%; }
 .form-box .row { display: flex; gap: 8px; }
 
-/* ---------- 5) 메인 ---------- */
-/* 히어로 : 화면 양옆 끝까지 차는 바다 사진 위에 문구, 그 바로 아래에 검색창 띠가 붙는다
-   --edge : 문구와 검색칸을 아래 본문(1160px)과 같은 선에 맞추기 위한 좌우 여백 */
+/* 메인 : 바다 사진 히어로 + 검색 띠 */
 .hero { --edge: max(16px, calc((100% - 1160px) / 2)); width: 100%; }
 .hero .photo {
 	height: clamp(440px, 64vh, 680px); display: flex; align-items: flex-end;
 	background-image:
 		linear-gradient(180deg, rgba(15,26,36,0) 40%, rgba(15,26,36,0.85) 100%),
 		url(../images/hero.svg),
-		linear-gradient(180deg, #2b3d55 0%, #4a5d78 35%, #c99a83 52%, #3a5468 54%, #1b2c3b 100%);   /* 사진을 못 불러올 때 대신 보이는 색 */
+		linear-gradient(180deg, #2b3d55 0%, #4a5d78 35%, #c99a83 52%, #3a5468 54%, #1b2c3b 100%);
 	background-size: cover; background-position: center;
 }
 .hero .txt { padding: 0 var(--edge) 56px var(--edge); max-width: calc(760px + var(--edge)); }
 .hero h1 { font-size: clamp(36px, 5vw, 58px); font-weight: 700; line-height: 1.3; margin: 4px 0 14px 0; }
 .hero p { font-size: 16px; color: #c9cdd0; margin: 0; }
-/* 띠 배경은 화면 전체 너비, 안의 칸들은 가운데 1040px 안으로 모은다 (화면이 좁으면 기존 여백 --edge) */
 .search-bar { --bar-pad: max(var(--edge), calc((100% - 1040px) / 2)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 150px; padding: 0 var(--bar-pad); background-color: var(--panel); border-bottom: 1px solid var(--line); }
 .search-bar .field { padding: 20px 24px; border-right: 1px solid var(--line); }
-.search-bar .field:first-child { border-left: 1px solid var(--line); }   /* 체크인 칸 왼쪽 구분선 (가운데로 모은 칸들의 시작 표시) */
+.search-bar .field:first-child { border-left: 1px solid var(--line); }
 .search-bar label { display: block; font-size: 11px; letter-spacing: 0.16em; color: var(--soft); margin-bottom: 6px; }
 .search-bar input, .search-bar select { width: 100%; border: 0; border-radius: 0; padding: 0; background: transparent; font-size: 16px; color: var(--text); }
 .search-bar input.btn { border: 0; font-size: 14px; letter-spacing: 0.12em; }
-/* 검색 버튼은 포인트 색 (위 .search-bar input 의 투명 배경이 .btn-gold 를 덮지 않도록 다시 지정) */
 .search-bar input.btn-gold { background: var(--glass); color: var(--bg); font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
 .search-bar input.btn-gold:hover { background: var(--glass-hover); }
 
+/* 메인 섹션들 */
 .section { padding: 104px 0 0 0; }
-/* 섹션 제목 : 왼쪽 정렬 + 아래 가는 선, 오른쪽 끝에 링크 */
 .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; padding-bottom: 20px; margin-bottom: 36px; border-bottom: 1px solid var(--line); }
 .section-head h2 { font-size: clamp(26px, 3.2vw, 36px); margin: 0; }
 .section-head .eyebrow { display: block; }
@@ -203,7 +192,6 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .intro .text h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.45; margin: 4px 0 24px 0; }
 .intro .text p { color: #c4c8cb; font-size: 16px; line-height: 2.05; margin: 0 0 32px 0; max-width: 30em; }
 
-/* 잠잠에서만 누리는 것 : 세로선으로 나눈 3칸 */
 .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .features .item { padding: 36px 32px; border-right: 1px solid var(--line); }
 .features .item:first-child { padding-left: 0; }
@@ -213,13 +201,10 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .features .item p b { color: var(--text); }
 .links { margin-top: 40px; display: flex; gap: 8px; }
 
-/* ---------- 6) 객실 목록 / 상세 ---------- */
-/* 객실 예약 목록 : 날짜·인원 칸 (메인 검색 띠와 같은 모양을 화면 안에 둠) + 결과 줄 */
-/*   메인 검색 띠보다 작게 : 칸 여백·글자를 줄이고 폭도 좁게 */
+/* 객실 목록 검색, 정렬 */
 .search-bar.in-page { --bar-pad: var(--edge, 0px); grid-template-columns: repeat(3, minmax(0, 1fr)) 120px; max-width: 680px; padding: 0 0 0 16px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
 .search-bar.in-page .field { padding: 8px 14px; }
 .search-bar.in-page .field:first-child { padding-left: 0; border-left: 0; }
-/* 객실 목록 검색창 : 달력이 칸 밖으로 펼쳐지도록 overflow 를 풀고, 달력 왼쪽을 검색창 왼쪽 끝에 맞춘다 */
 .search-bar.in-page[data-range-picker] { overflow: visible; --bar-pad: 0px; }
 .search-bar.in-page label { font-size: 10px; margin-bottom: 2px; }
 .search-bar.in-page input, .search-bar.in-page select { font-size: 14px; }
@@ -228,7 +213,12 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 @media (max-width: 640px) { .search-bar.in-page { grid-template-columns: 1fr; padding-right: 16px; } .search-bar.in-page .field { padding-left: 0; } }
 .list-top { padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--line); color: var(--soft); }
 .list-top b { color: var(--text); }
+.list-top { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.sort-form { display: flex; align-items: center; gap: 10px; margin: 0; }
+.sort-form label { font-size: 13px; color: var(--soft); }
+.sort-form select { width: auto; padding: 8px 12px; font-size: 14px; }
 
+/* 객실 카드 */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
 .card { display: flex; flex-direction: column; }
 .card > a { display: flex; flex-direction: column; height: 100%; }
@@ -241,19 +231,18 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .card .body { padding: 18px 0 0 0; display: flex; flex-direction: column; flex: 1; }
 .card .type { font-size: 11px; letter-spacing: 0.16em; color: var(--soft); }
 .card .name { font-family: var(--display); font-size: 22px; font-weight: 700; margin: 4px 0 6px 0; }
-.name .size, h1 .size { font-family: var(--font); font-size: 13px; font-weight: 400; color: var(--soft); letter-spacing: 0; margin-left: 4px; }   /* 객실 이름 옆 평수 */
+.name .size, h1 .size { font-family: var(--font); font-size: 13px; font-weight: 400; color: var(--soft); letter-spacing: 0; margin-left: 4px; }
 .card .info { font-size: 13px; color: var(--soft); margin-bottom: 4px; }
 .card .tags { font-size: 13px; color: var(--soft); margin-bottom: 16px; }
 .card .tags span::before { content: "·"; margin: 0 7px; opacity: 0.6; }
 .card .hot { position: absolute; top: 14px; left: 14px; z-index: 1; padding: 3px 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; background: var(--glass); color: var(--bg); }
 .card .price { margin-top: auto; }
 .card .price .sale { font-size: 22px; }
-/* 검색 기간에 이미 예약된 객실 (SOLD OUT) : 사진을 어둡게 덮고 예약된 기간 표시 */
-.card .sold-out { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(15, 26, 36, 0.72); text-align: center; padding: 16px; }
+.card .sold-out { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(15, 26, 36, 0.72); text-align: center; padding: 16px; }   /* 마감이면 사진 위에 덮음 */
 .card .sold-out b { font-size: 20px; letter-spacing: 0.3em; color: var(--text); font-weight: 600; }
 .card .sold-out span { font-size: 12px; color: var(--soft); }
 .card.sold .body { opacity: 0.55; }
-/* 메인 뷰 추천 (창밖 풍경으로 고르는 객실) */
+/* 전망 소개 */
 .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; }
 .view-item { border-top: 2px solid var(--glass); padding: 28px 0 0 0; display: flex; flex-direction: column; gap: 8px; }
 .view-item .tag { font-size: 11px; letter-spacing: 0.2em; color: var(--glass); }
@@ -264,19 +253,18 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .view-item .more:hover { color: var(--text); }
 @media (max-width: 960px) { .views { grid-template-columns: 1fr; } }
 
-/* 결제 상세 화면 (reserve/payForm.jsp) : 왼쪽 입력, 오른쪽 금액 (스크롤해도 따라옴) */
+/* 결제 화면 */
 .pay-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
 .pay-sum { position: sticky; top: 100px; }
-.pay-layout p > label:first-child:not(:has(input)) { display: block; font-size: 13px; color: var(--soft); margin-bottom: 6px; }   /* 결제 화면 입력칸 이름은 위에 */
+.pay-layout p > label:first-child:not(:has(input)) { display: block; font-size: 13px; color: var(--soft); margin-bottom: 6px; }
 .pay-layout p > input[type=text], .pay-layout p > select { width: 100%; }
-.short-fields { display: flex; gap: 12px; flex-wrap: wrap; }   /* 투숙객 이름·연락처 : 짧게 한 줄에 */
+.short-fields { display: flex; gap: 12px; flex-wrap: wrap; }
 .short-fields .f-name { width: 180px; }
 .short-fields .f-phone { width: 220px; }
 .pay-layout .group { margin-bottom: 64px; }
 .pay-room { display: flex; gap: 24px; align-items: center; margin-bottom: 8px; }
 .pay-room img { width: 180px; aspect-ratio: 4 / 3; object-fit: cover; }
 .pay-room .name { font-size: 24px; font-weight: 600; }
-/* 예약 내용 : 체크인·체크아웃·숙박·인원을 가로 한 줄로 (객실 상세 .spec 과 같은 모양) */
 .stay { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stay div { padding: 16px 16px; font-size: 12px; color: var(--soft); border-right: 1px solid var(--line); }
 .stay div:first-child { padding-left: 0; }
@@ -286,20 +274,17 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .agree { padding: 20px 0 0 0; border-top: 1px solid var(--line); }
 .agree label { font-weight: 500; }
 @media (max-width: 640px) { .stay { grid-template-columns: repeat(2, 1fr); } .stay div:nth-child(2) { border-right: 0; } .stay div:nth-child(3) { padding-left: 0; } }
+/* 결제 방법, 옵션 고르기 */
 .pay-methods { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
 .pay-methods label { flex: 1; min-width: 110px; border: 1px solid var(--line); padding: 12px 14px; cursor: pointer; }
 .pay-methods label:has(input:checked) { border-color: var(--glass); background: var(--glass-soft); }
-/* 객실 옵션 (전망·조식) : 결제 방법과 같은 칸에 요금·남은 객실을 한 줄씩. 고를 수 없는 옵션은 흐리게 */
-/* 옵션 설명 : 이름 옆 괄호 안 작은 회색 글씨 */
 .opt-desc { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: 2px; }
 .option-pick label.off { opacity: 0.45; cursor: not-allowed; }
-/* 전망 옵션 : 이 유형의 전망이 1~2개여도 3개 있을 때와 같은 칸 크기 (3칸 격자, 빈 칸은 비워 둠) */
 .view-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .view-pick label { min-width: 0; }
 @media (max-width: 640px) { .view-pick { grid-template-columns: 1fr; } }
 .pay-detail { border-top: 1px solid var(--line); padding-top: 14px; }
-/* 간편결제 : 등록한 카드를 한 장씩 넘겨 보는 칸 (네이버페이처럼). 가운데 카드 + 앞뒤 카드 절반, 맨 끝은 [카드 등록]
-   카드 폭 200px, 간격 14px → 보이는 칸 = 200 + (14 + 100) x 2 = 428px. 위치 계산은 payForm.jsp 의 showCardSlide() */
+/* 간편결제 카드 넘기기 */
 .card-carousel { max-width: 428px; margin: 0 0 12px 0; }
 .cc-view { position: relative; overflow: hidden; height: 136px; touch-action: pan-y; user-select: none; }
 .cc-track { position: absolute; top: 0; left: calc(50% - 100px); display: flex; gap: 14px; padding: 8px 0; transition: left 0.35s ease; }
@@ -320,8 +305,8 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .cc-dots { display: flex; gap: 6px; }
 .cc-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; }
 .cc-dots button.on { width: 18px; border-radius: 4px; background: var(--glass); }
-/* 카드 결제창 화면 (pg/checkout.jsp, pg/result.jsp) : 좁은 가운데 칸 */
 .container.narrow { width: min(640px, calc(100% - 32px)); }
+/* 금액 요약 */
 table.sum { width: 100%; border-collapse: collapse; margin: 6px 0 18px 0; font-size: 14px; }
 table.sum td { padding: 8px 0; vertical-align: top; }
 table.sum td:last-child { text-align: right; white-space: nowrap; }
@@ -329,7 +314,7 @@ table.sum tr.minus td:last-child { color: var(--glass); }
 table.sum tr.total td { border-top: 1px solid var(--line); padding-top: 14px; font-size: 18px; font-weight: 600; }
 .coupon-row { display: flex; gap: 6px; margin-bottom: 8px; }
 .coupon-row input { flex: 1; min-width: 0; }
-/* 자주 묻는 질문 (faq/faqList.jsp) : details/summary 로 펼치기 */
+/* FAQ */
 .faq-list { border-top: 1px solid var(--line); margin-bottom: 40px; }
 details.faq { border-bottom: 1px solid var(--line); }
 details.faq summary { list-style: none; cursor: pointer; padding: 20px 4px; display: flex; gap: 16px; align-items: baseline; font-weight: 500; }
@@ -340,12 +325,12 @@ details.faq summary .cat { flex: 0 0 88px; font-size: 12px; color: var(--glass);
 details.faq > div { padding: 0 4px 22px 108px; color: var(--soft); font-size: 14px; }
 .faq-more { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
 @media (max-width: 640px) { details.faq > div { padding-left: 4px; } details.faq summary .cat { flex-basis: auto; } }
-/* 관리자 AI 도우미 (admin/ai/aiConsole.jsp) */
+/* 관리자 AI */
 textarea.sql, .ai-log code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; }
 .table-scroll { overflow-x: auto; }
 .ai-log { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .ai-log code { color: var(--glass); word-break: break-all; }
-/* AI 상담 (chat/chatbot.jsp) */
+/* AI 상담 */
 .chat-wrap { max-width: 780px; margin: 0 auto; }
 .chat-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; }
 .chat-box { height: 460px; overflow-y: auto; border: 1px solid var(--line); background: var(--panel); padding: 24px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; }
@@ -353,16 +338,16 @@ textarea.sql, .ai-log code { font-family: Consolas, "D2Coding", monospace; font-
 .chat-box .msg.me { justify-content: flex-end; }
 .chat-box .bubble { max-width: 78%; padding: 12px 16px; font-size: 14px; line-height: 1.7; border: 1px solid var(--line); background: var(--panel-2); }
 .chat-box .msg.me .bubble { background: var(--glass); color: var(--bg); border-color: var(--glass); }
-.chat-box .bubble.typing { color: var(--soft); }   /* AI "답변 생성 중" 말풍선 : 뒤에 점 세 개가 차례로 찍힘 */
+.chat-box .bubble.typing { color: var(--soft); }
 .chat-box .bubble.typing::after { content: ""; display: inline-block; width: 1.5em; text-align: left; animation: typing-dots 1.2s steps(4) infinite; }
 @keyframes typing-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 .chat-form { display: flex; gap: 8px; margin-bottom: 8px; }
 .chat-form textarea { flex: 1; min-height: 0; resize: none; }
-.chat-fab { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 18px; background: var(--glass); color: var(--bg); font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.chat-fab { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 18px; background: var(--glass); color: var(--bg); font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }   /* 오른쪽 아래 상담 버튼 */
 .chat-fab svg { width: 20px; height: 20px; }
 .chat-fab:hover { background: var(--glass-hover); }
 @media print { .chat-fab { display: none; } }
-/* 쿠폰함 (mypage/coupon.jsp) : 쿠폰 한 장을 티켓처럼 */
+/* 쿠폰함 */
 .coupons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .coupon { display: flex; align-items: center; gap: 18px; border: 1px solid var(--line); border-left: 3px solid var(--glass); padding: 16px 18px; background: var(--panel-2); }
 .coupon .rate { font-size: 28px; font-weight: 700; color: var(--glass); min-width: 64px; }
@@ -371,27 +356,25 @@ textarea.sql, .ai-log code { font-family: Consolas, "D2Coding", monospace; font-
 .coupon.off { opacity: 0.45; border-left-color: var(--line); }
 .coupon-select { width: 100%; margin: 4px 0 0 0; }
 @media (max-width: 640px) { .coupons { grid-template-columns: 1fr; } }
-/* 투숙객 등록 폼 (mypage/guest.jsp) */
+/* 기타 작은 것들 */
 .guest-form { display: flex; gap: 8px; flex-wrap: wrap; }
 .guest-form input[type=text] { flex: 1; min-width: 140px; }
-/* 회원 탈퇴 안내 */
 ul.notice { margin: 0 0 20px 0; padding-left: 18px; color: var(--soft); font-size: 14px; }
 .warn { color: var(--danger); }
-/* 요청사항 빠른 선택 버튼 */
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .chips button { font: inherit; font-size: 13px; padding: 6px 12px; background: transparent; color: var(--soft); border: 1px solid var(--line); cursor: pointer; }
 .chips button:hover, .chips button.on { color: var(--text); border-color: var(--glass); }
 table.list tr.note-row td { font-size: 13px; padding-top: 0; border-top: 0; }
-/* 예약 확인서 (reserve/resDetail.jsp) */
+/* 예약 확인서 */
 .receipt { max-width: 720px; margin: 0 auto; }
 .receipt .done { text-align: center; margin-bottom: 32px; }
 .receipt .done h2 { font-size: 30px; }
 .receipt-head { display: flex; justify-content: space-between; align-items: flex-start; }
 .receipt-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 960px) { .pay-layout { grid-template-columns: 1fr; } .pay-sum { position: static; } }
-@media print { .site-header, .site-footer, .receipt-btns { display: none; } }
+@media print { .site-header, .site-footer, .receipt-btns { display: none; } }   /* 확인서 인쇄할 때 메뉴 숨김 */
 
-/* 객실 상세의 예약 현황 달력 (두 달을 나란히) */
+/* 예약 현황 달력 */
 .cal-nav { display: flex; justify-content: space-between; margin: 12px 0; }
 .calendar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .cal-title { text-align: center; font-weight: 600; margin-bottom: 8px; }
@@ -400,7 +383,7 @@ table.list tr.note-row td { font-size: 13px; padding-top: 0; border-top: 0; }
 .cal-grid .day { font: inherit; font-size: 13px; padding: 7px 0; border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; }
 .cal-grid .day:hover { border-color: var(--glass); }
 .cal-grid .day.past { color: var(--line); cursor: default; border-color: transparent; }
-.cal-grid .day.booked { color: var(--soft); text-decoration: line-through; background: rgba(227, 161, 154, 0.12); }
+.cal-grid .day.booked { color: var(--soft); text-decoration: line-through; background: rgba(227, 161, 154, 0.12); }   /* 마감은 줄 긋기 */
 .cal-grid .day.sel { background: var(--glass-soft); }
 .cal-grid .day.pick { background: var(--glass); color: var(--bg); font-weight: 600; }
 .cal-legend { margin-top: 14px; font-size: 12px; color: var(--soft); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -409,19 +392,22 @@ table.list tr.note-row td { font-size: 13px; padding-top: 0; border-top: 0; }
 .cal-legend .c-booked { background: rgba(227, 161, 154, 0.3); }
 .cal-legend .c-sel { background: var(--glass); }
 @media (max-width: 640px) { .calendar { grid-template-columns: 1fr; } }
+/* 가격 표시 */
 .price .origin { text-decoration: line-through; color: var(--soft); font-size: 12px; margin-right: 6px; }
 .price .rate { color: var(--glass); font-size: 12px; letter-spacing: 0.06em; margin-right: 6px; }
 .price .rate::after { content: " 할인"; }
-html[lang="en"] .price .rate::after { content: " off"; }   /* 영어 화면 : CSS 글자는 번역 스크립트가 못 바꿔서 따로 지정 (inc/translate.jsp 가 lang="en" 을 붙임) */
+html[lang="en"] .price .rate::after { content: " off"; }
 .price .sale { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .price .unit { font-size: 12px; color: var(--soft); }
 .new { font-size: 10px; letter-spacing: 0.12em; color: var(--glass); border: 1px solid rgba(169, 201, 196, 0.5); padding: 0 6px; }
 
+/* 페이지 번호 */
 .paging { text-align: center; margin-top: 48px; }
 .paging a { display: inline-block; width: 40px; height: 40px; line-height: 40px; margin: 0 2px; color: var(--soft); border: 1px solid transparent; }
 .paging a:hover { color: var(--text); border-color: var(--line); }
 .paging a.on { color: var(--text); border-color: var(--glass); }
 
+/* 객실 상세 */
 .detail { display: flex; gap: 48px; align-items: flex-start; }
 .detail .left { flex: 1; min-width: 0; }
 .detail .left img.main-photo { width: 100%; aspect-ratio: 16 / 10; height: auto; object-fit: cover; display: block; }
@@ -436,7 +422,7 @@ html[lang="en"] .price .rate::after { content: " off"; }   /* 영어 화면 : CS
 .reserve-box p { margin: 0 0 14px 0; }
 .reserve-box label { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--soft); margin-bottom: 5px; }
 .reserve-box input, .reserve-box select { width: 100%; }
-.reserve-box .dates { display: flex; gap: 8px; position: relative; }   /* 기간 선택 달력의 기준 위치 */
+.reserve-box .dates { display: flex; gap: 8px; position: relative; }
 .reserve-box .dates p { flex: 1; min-width: 0; }
 .reserve-box .price .sale { font-size: 26px; }
 .estimate { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; margin: 16px 0 18px 0; font-size: 14px; text-align: right; color: var(--soft); }
@@ -445,7 +431,7 @@ html[lang="en"] .price .rate::after { content: " off"; }   /* 영어 화면 : CS
 .review:last-of-type { border-bottom: 0; }
 .review .head { font-size: 13px; color: var(--soft); margin-bottom: 4px; }
 
-/* 객실 유형 정보 팝업 (roomList.jsp 카드 클릭 → room/typeInfo.jsp 내용을 불러와 보여줌) */
+/* 객실 정보 팝업 */
 body.modal-open { overflow: hidden; }
 .modal { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; padding: 24px 16px; background: rgba(5, 10, 15, 0.72); }
 .modal.on { display: flex; }
@@ -481,7 +467,7 @@ body.modal-open { overflow: hidden; }
 .ti-foot .btn { padding: 14px 36px; font-size: 15px; letter-spacing: 0.08em; white-space: nowrap; }
 .ti-foot .btn-small { padding: 8px 14px; font-size: 13px; letter-spacing: 0; }
 .ti-foot .btn:disabled { opacity: 0.4; cursor: default; }
-/* 팝업 2단계 : 큰 달력으로 날짜 고르기 (room/typeCalendar.jsp) */
+/* 팝업 달력 */
 .tc-body { padding: 32px 32px 24px 32px; }
 .tc-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 20px 0 8px 0; flex-wrap: wrap; }
 .tc-top label { font-size: 12px; color: var(--soft); display: flex; flex-direction: column; gap: 4px; }
@@ -505,33 +491,35 @@ body.modal-open { overflow: hidden; }
 	.ti-foot .btn { padding: 12px 20px; }
 }
 
-/* ---------- 7) 마이페이지 / 정보 페이지 ---------- */
+/* 탭 */
 .tabs { margin-bottom: 28px; display: flex; gap: 28px; border-bottom: 1px solid var(--line); }
 .tabs a { display: inline-block; padding: 12px 0; margin-bottom: -1px; color: var(--soft); font-size: 14px; border-bottom: 1px solid transparent; }
 .tabs a:hover { color: var(--text); }
 .tabs a.on { color: var(--text); border-bottom-color: var(--glass); }
+/* 1:1 문의 */
 .qna-item { border-bottom: 1px solid var(--line); padding: 20px 0; }
 .qna-item:last-child { border-bottom: 0; }
-.qna-list { border-top: 1px solid var(--line); }   /* 카드 없이 쓰는 문의 목록 : 위아래 선으로만 구분 */
+.qna-list { border-top: 1px solid var(--line); }
 .qna-list .qna-item:last-child { border-bottom: 1px solid var(--line); }
 .qna-item .answer { border-left: 1px solid var(--glass); background-color: var(--glass-soft); padding: 14px 18px; margin-top: 10px; }
+/* 오시는 길, 주변 즐길거리 */
 .info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .info-grid .item { padding: 28px 28px 28px 0; border-bottom: 1px solid var(--line); transition: background-color 0.25s; }
-.info-grid a.item:hover { background-color: var(--panel); }   /* 누를 수 있는 카드(주변 즐길거리)만 */
+.info-grid a.item:hover { background-color: var(--panel); }
 .info-grid .item h3 { margin-bottom: 8px; }
 .info-grid .item .tag { display: inline-block; font-size: 11px; letter-spacing: 0.12em; color: var(--glass); margin-bottom: 8px; }
 .info-grid .item p { margin: 0; color: var(--soft); font-size: 14px; }
 .map { width: 100%; height: 420px; border: 1px solid var(--line); display: block; }
-.map .map { border: 0; height: 100%; }   /* 카카오 지도를 못 불러올 때 안에 보이는 구글 지도 */
-.map-label { padding: 6px 30px 6px 12px; font-size: 13px; color: #0f1a24; white-space: nowrap; }   /* 지도 말풍선 (흰 바탕이라 어두운 글자) */
+.map .map { border: 0; height: 100%; }
+.map-label { padding: 6px 30px 6px 12px; font-size: 13px; color: #0f1a24; white-space: nowrap; }
 .route-box { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
 .route-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-.info-grid a.item { display: block; cursor: pointer; padding-left: 20px; }   /* 누르면 지도로 가는 주변 즐길거리 카드 */
-.tour-map { margin-bottom: 44px; }   /* 주변 즐길거리 지도 */
+.info-grid a.item { display: block; cursor: pointer; padding-left: 20px; }
+.tour-map { margin-bottom: 44px; }
 .tour-list { margin-bottom: 36px; }
 .info-head { margin: 48px 0 18px 0; }
 
-/* ---------- 8) 관리자 화면 (이용자 화면과 다른 레이아웃) ---------- */
+/* 관리자 화면 (왼쪽 메뉴) */
 body.admin { display: flex; min-height: 100vh; }
 .admin-side { width: 240px; background-color: #0a131b; border-right: 1px solid var(--line); color: var(--soft); flex-shrink: 0; display: flex; flex-direction: column; padding: 0 14px; }
 .admin-side .logo { padding: 28px 12px; font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: 0.25em; color: var(--text); }
@@ -545,13 +533,14 @@ body.admin { display: flex; min-height: 100vh; }
 .admin-main .topbar { display: flex; justify-content: space-between; padding-bottom: 16px; margin-bottom: 26px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 13px; }
 .admin-main .topbar b { color: var(--text); }
 .admin-main .page-title { font-size: 28px; margin-bottom: 24px; }
+/* 관리자 대시보드 숫자 */
 .dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 28px; border: 1px solid var(--line); background-color: var(--panel); }
 .dash .item { padding: 22px 24px; border-right: 1px solid var(--line); color: var(--soft); font-size: 12px; letter-spacing: 0.08em; }
 .dash .item:last-child { border-right: 0; }
 .dash .item:first-child b { color: var(--glass); }
 .dash .item b { display: block; font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-top: 4px; }
 
-/* ---------- 좁은 화면 ---------- */
+/* 화면 좁을 때 */
 @media (max-width: 960px) {
 	.site-header .inner { height: auto; padding: 16px 0; flex-wrap: wrap; }
 	.site-header .gnb { flex-wrap: wrap; gap: 16px; }
@@ -577,16 +566,15 @@ body.admin { display: flex; min-height: 100vh; }
 	.detail .spec { grid-template-columns: repeat(2, 1fr); }
 	.detail .spec div { border-right: 0; padding-left: 0; }
 }
-/* ---------- 모서리 라운딩 : 버튼·상자·배지·칩·팝업 등 디자인 요소 전체를 아주 살짝 둥글게 (--radius) ---------- */
+/* 모서리 둥글기 한 번에 */
 .site-header .util .btn-line, .site-header .util .lang a, .box, .badge, .card .hot, .new,
 .pay-methods label, .pay-card, .chips button, .coupon, .chat-box, .chat-box .bubble, .chat-fab, .cal-grid .day, .cal-legend span,
 .paging a, .modal .dialog, .modal .close, .map, .dash, .info-grid a.item, html.translating body::after { border-radius: var(--radius); }
 
-/* ---------- 메인 검색 띠의 기간 선택 달력 (js/rangePicker.js) ---------- */
+/* 기간 고르는 달력 (rangePicker.js) */
 [data-range-picker] { position: relative; }
-input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 background 축약보다 우선 (같은 우선순위면 뒤에 쓴 규칙이 이김) */
+input.rp-in, input.rp-out {
 	cursor: pointer; caret-color: transparent; padding-right: 34px;
-	/* 오른쪽 달력 그림 (예전 날짜 칸의 달력 아이콘 자리). 칸 배경색은 그대로 두고 그림만 얹는다 */
 	background-repeat: no-repeat; background-position: right 10px center; background-size: 16px 16px;
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397a3ab' stroke-width='1.6' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
 }
@@ -598,7 +586,6 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 .reserve-box .rp-in.on, .reserve-box .rp-out.on { border-color: var(--glass); }
 .range-picker { position: absolute; top: calc(100% + 8px); left: var(--bar-pad, 0px); z-index: 15; width: min(640px, calc(100% - 2 * var(--bar-pad, 0px))); padding: 20px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); }
 .range-picker[hidden] { display: none; }
-/* 객실 상세 예약 폼 : 오른쪽 좁은 칸이라 달력을 오른쪽 끝에 맞추고 왼쪽(객실 정보 위)으로 펼친다 */
 .reserve-box .range-picker { top: calc(100% - 4px); left: auto; right: 0; width: 640px; max-width: calc(100vw - 32px); }
 .rp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
 .rp-info { font-size: 14px; color: var(--soft); }
@@ -616,7 +603,7 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 .rp-day:hover:not(:disabled) { border-color: var(--glass); }
 .rp-day.today { text-decoration: underline; text-underline-offset: 4px; }
 .rp-day.past { color: var(--line); cursor: default; }
-.rp-day.booked { color: var(--line); cursor: default; text-decoration: line-through; }   /* 방이 다 차서 고를 수 없는 날 */
+.rp-day.booked { color: var(--line); cursor: default; text-decoration: line-through; }
 .rp-day.in-range { background: var(--glass-soft); border-radius: 0; }
 .rp-day.start, .rp-day.end { background: var(--glass); color: var(--bg); font-weight: 600; }
 .rp-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -624,9 +611,8 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 .rp-reset:hover { color: var(--text); }
 @media (max-width: 640px) { .rp-months { grid-template-columns: 1fr; } .range-picker { left: 16px; width: calc(100% - 32px); padding: 16px; } .reserve-box .range-picker { left: 0; right: 0; width: auto; } }
 
-/* ---------- 인원 선택 패널 (js/guestPicker.js) ---------- */
+/* 인원 고르기 (guestPicker.js) */
 .guest-picker { position: relative; }
-/* 인원 칸 : 누르면 패널이 열리는 버튼. 오른쪽에 아래 화살표 */
 .gp-toggle {
 	display: block; width: 100%; padding: 0 28px 0 0; border: 0; text-align: left; cursor: pointer;
 	font: inherit; font-size: 16px; color: var(--text);
@@ -634,7 +620,6 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 }
 .gp-toggle:hover, .gp-toggle.on { color: var(--glass); }
 .search-bar.in-page .gp-toggle { font-size: 14px; }
-/* 객실 상세·팝업 : 다른 입력칸과 같은 테두리 상자 모양 */
 .gp-toggle.gp-boxed { padding: 12px 36px 12px 14px; font-size: 15px; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--bg); background-position: right 12px center; transition: border-color 0.2s; }
 .gp-toggle.gp-boxed:hover, .gp-toggle.gp-boxed.on { color: var(--text); border-color: var(--glass); }
 .reserve-box .guest-picker { margin-bottom: 14px; }
@@ -643,9 +628,9 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 
 .guest-panel { position: absolute; top: calc(100% + 8px); left: 0; z-index: 15; width: 340px; max-width: calc(100vw - 32px); padding: 18px 22px 20px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); }
 .guest-panel[hidden] { display: none; }
-.search-bar .guest-panel { left: 24px; }            /* 칸 안쪽 글자 시작선에 맞춤 */
+.search-bar .guest-panel { left: 24px; }
 .search-bar.in-page .guest-panel { left: 14px; }
-.reserve-box .guest-panel { left: auto; right: 0; }  /* 오른쪽 좁은 칸 : 오른쪽 끝에 맞춤 */
+.reserve-box .guest-panel { left: auto; right: 0; }
 .gp-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .gp-row:first-child { padding-top: 0; }
 .gp-name b { display: block; font-size: 15px; font-weight: 600; }
@@ -659,7 +644,7 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 .gp-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 @media (max-width: 640px) { .search-bar .guest-panel, .search-bar.in-page .guest-panel { left: 0; } }
 
-/* ---------- 객실 유형 소개 (room/typeList.jsp) : 유형마다 한 줄 (사진 | 설명 | 요금 + 예약하기) ---------- */
+/* 객실 유형 목록 */
 .type-list { border-top: 1px solid var(--line); }
 .type-row { display: grid; grid-template-columns: 220px minmax(0, 1fr) 180px; gap: 28px; padding: 24px 0; border-bottom: 1px solid var(--line); }
 .tr-photo { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--radius); background-color: var(--panel); }
@@ -674,14 +659,14 @@ input.rp-in, input.rp-out {   /* input. 을 붙여 .search-bar input 의 backgro
 .tr-for { margin: 0 0 10px 0; font-size: 14px; color: var(--soft); }
 .tr-for span { display: inline-block; margin-right: 8px; padding: 1px 8px; font-size: 11px; letter-spacing: 0.08em; color: var(--glass); border: 1px solid var(--glass); border-radius: var(--radius); }
 .tr-meta { font-size: 13px; color: var(--soft); }
-/* 오른쪽 칸 : 요금은 위, [예약하기] 는 오른쪽 아래 */
 .tr-side { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; text-align: right; gap: 16px; }
 .tr-side .price { white-space: nowrap; }
-.tr-side .price .rate { display: block; margin: 0 0 2px 0; }   /* 할인율은 요금 윗줄 */
+.tr-side .price .rate { display: block; margin: 0 0 2px 0; }
 .tr-side .sale { font-size: 20px; font-weight: 700; }
 .tr-side .unit { font-size: 12px; color: var(--soft); }
 .tr-side .btn { padding: 10px 22px; font-size: 13px; }
 @media (max-width: 960px) { .type-row { grid-template-columns: 180px minmax(0, 1fr); } .tr-side { grid-column: 1 / -1; flex-direction: row; align-items: center; } }
 @media (max-width: 640px) { .type-row { grid-template-columns: 1fr; gap: 16px; } }
 
+/* 움직임 줄이기 설정한 사람은 애니메이션 끔 */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

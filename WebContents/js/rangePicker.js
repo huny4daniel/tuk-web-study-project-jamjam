@@ -1,22 +1,4 @@
-/* =========================================================
-   기간 선택 달력 위젯 (메인 index.jsp 검색 띠, 객실 상세 roomDetail.jsp 예약 폼)
-   체크인·체크아웃 칸을 누르면 아래에 두 달짜리 달력이 열리고,
-   첫 번째로 누른 날 = 체크인, 두 번째로 누른 날 = 체크아웃 → 기간이 한 번에 들어가고 달력이 닫힌다.
-   칸은 readonly 라 키보드로 숫자를 칠 수 없다. 실제로 서버에 보내는 값은 hidden 칸(yyyy-MM-dd).
-
-   사용법 (HTML)
-     <form ... data-range-picker data-lang="ko">
-       <input type="text" class="rp-in" readonly>  <input type="hidden" name="checkIn">
-       <input type="text" class="rp-out" readonly> <input type="hidden" name="checkOut">
-       <div class="range-picker" hidden></div>
-
-   선택 기능 (객실 상세 예약 폼에서 씀)
-     data-short="yes"            : 칸에 연도 없이 "12월 24일 (목)" 으로 표시 (좁은 칸용)
-     form.rpBlocked = function(day)        : true 면 그 날은 체크인으로 고를 수 없음 (그 날 밤 방이 다 참)
-     form.rpRangeOk = function(in, out)    : false 면 그 날은 체크아웃으로 고를 수 없음 (그 기간 계속 빈 방이 없음)
-     form.addEventListener("rangechange", ...) : 날짜가 바뀔 때마다 불림 (예상 금액 다시 계산 등)
-     form.rpRefresh()            : 페이지가 hidden 칸 값을 직접 바꾼 뒤 칸 글자를 다시 쓰게 할 때
-   ========================================================= */
+// 체크인~체크아웃 기간 고르는 달력 (data-range-picker 붙은 폼)
 (function () {
 	var forms = document.querySelectorAll("[data-range-picker]");
 	for (var i = 0; i < forms.length; i++) setup(forms[i]);
@@ -25,16 +7,16 @@
 		var en = form.dataset.lang == "en";
 		var WEEK = en ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
 		var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-		var inText = form.querySelector(".rp-in"), outText = form.querySelector(".rp-out");
-		var inVal = form.checkIn, outVal = form.checkOut;
+		var inText = form.querySelector(".rp-in"), outText = form.querySelector(".rp-out");   // 화면에 보이는 칸
+		var inVal = form.checkIn, outVal = form.checkOut;   // 실제로 보내는 값 (yyyy-MM-dd)
 		var box = form.querySelector(".range-picker");
-		var withYear = form.dataset.short != "yes";   // 칸에 연도까지 쓸지
+		var withYear = form.dataset.short != "yes";   // 짧게 쓰는 곳은 연도 빼고
 
-		var picking = "in";      // 다음에 누르는 날이 체크인인지(in) 체크아웃인지(out)
-		var hoverDay = "";       // 체크아웃을 고르는 중 마우스를 올린 날 (기간 미리보기)
+		var picking = "in";   // 지금 체크인을 고르는지 체크아웃을 고르는지
+		var hoverDay = "";   // 마우스 올린 날 (기간 미리보기)
 		var now = new Date();
 		var todayStr = dateStr(now.getFullYear(), now.getMonth() + 1, now.getDate());
-		var calYear, calMonth;   // 왼쪽 달
+		var calYear, calMonth;
 
 		function dateStr(y, m, d) {
 			return y + "-" + (m < 10 ? "0" + m : m) + "-" + (d < 10 ? "0" + d : d);
@@ -47,10 +29,11 @@
 			d.setDate(d.getDate() + n);
 			return dateStr(d.getFullYear(), d.getMonth() + 1, d.getDate());
 		}
+		// 두 날짜 사이 박 수
 		function nightsOf(a, b) {
 			return Math.round((parse(b) - parse(a)) / 86400000);
 		}
-		// 'yyyy-MM-dd' → "12월 24일 (목)" / "Dec 24 (Thu)"  (withYear 면 앞에 연도까지 : "2026년 12월 24일 (목)")
+		// "5월 3일 (토)" 처럼 보여주기
 		function label(day, withYear) {
 			if (!day) return "";
 			var d = parse(day);
@@ -59,12 +42,11 @@
 		}
 
 		function showText() {
-			inText.value = label(inVal.value, withYear);   // 메인 검색 칸에는 연도까지
+			inText.value = label(inVal.value, withYear);
 			outText.value = label(outVal.value, withYear);
-			// 페이지에 "날짜 바뀜" 알림 (hidden 칸은 값을 바꿔도 change 이벤트가 안 생겨서 직접 보낸다)
 			form.dispatchEvent(new Event("rangechange"));
 		}
-		// 페이지가 정해 준 마감 검사 (없으면 아무 날이나 가능)
+		// 마감 날짜 판단은 페이지가 넘겨줌 (없으면 다 가능)
 		function blocked(day) {
 			return form.rpBlocked ? form.rpBlocked(day) : false;
 		}
@@ -79,16 +61,14 @@
 			var firstDay = new Date(y, m - 1, 1).getDay();
 			var lastDate = new Date(y, m, 0).getDate();
 			for (var i = 0; i < firstDay; i++) html += '<span></span>';
-			// 기간 끝 : 체크아웃이 있으면 체크아웃, 고르는 중이면 마우스 올린 날
 			var start = inVal.value;
-			var end = picking == "out" ? (hoverDay > start ? hoverDay : "") : outVal.value;
+			var end = picking == "out" ? (hoverDay > start ? hoverDay : "") : outVal.value;   // 체크아웃 고르는 중이면 마우스 올린 날까지 미리 칠함
 			for (var d = 1; d <= lastDate; d++) {
 				var day = dateStr(y, m, d);
 				var cls = "rp-day";
-				// 고를 수 없는 날 : 지난 날 / 체크아웃 고르는 중이면 그 기간에 빈 방이 없는 날 / 아니면 그 날 밤이 마감인 날
 				var off = false;
 				if (day < todayStr) { cls += " past"; off = true; }
-				else if (picking == "out" && start && day > start) { if (!rangeOk(start, day)) { cls += " booked"; off = true; } }
+				else if (picking == "out" && start && day > start) { if (!rangeOk(start, day)) { cls += " booked"; off = true; } }   // 중간에 마감 낀 날은 체크아웃 못 고름
 				else if (blocked(day)) { cls += " booked"; off = true; }
 				if (day == todayStr) cls += " today";
 				if (day == start) cls += " start";
@@ -106,6 +86,7 @@
 			var head;
 			if (picking == "in") head = en ? "Select check-in date" : "체크인 날짜를 고르세요";
 			else head = (en ? "Check-in " : "체크인 ") + label(inVal.value) + (en ? " · select check-out date" : " · 체크아웃 날짜를 고르세요");
+			// 둘 다 골랐으면 위에 기간이랑 박 수
 			if (picking == "in" && inVal.value && outVal.value) {
 				head = label(inVal.value) + " ~ " + label(outVal.value) + " · <b>" + nightsOf(inVal.value, outVal.value) + (en ? " night(s)" : "박") + "</b>";
 			}
@@ -119,10 +100,9 @@
 		}
 
 		function open() {
-			// 체크인 칸을 누르든 체크아웃 칸을 누르든 항상 체크인부터 → 체크아웃 순서로 고른다
 			picking = "in";
 			hoverDay = "";
-			var base = inVal.value || todayStr;
+			var base = inVal.value || todayStr;   // 고른 날 있으면 그 달부터
 			calYear = Number(base.substring(0, 4));
 			calMonth = Number(base.substring(5, 7));
 			box.hidden = false;
@@ -133,7 +113,7 @@
 
 		function close() {
 			if (box.hidden) return;
-			// 체크인만 고르고 닫으면 체크아웃은 다음 날로 채운다 (기간이 비지 않도록)
+			// 체크아웃 안 골랐으면 다음 날로 채움
 			if (inVal.value && (!outVal.value || outVal.value <= inVal.value)) {
 				outVal.value = addDays(inVal.value, 1);
 			}
@@ -145,13 +125,13 @@
 		}
 
 		function pick(day) {
+			// 체크인 다음 날 이후면 체크아웃으로, 아니면 체크인 다시 고르기
 			if (picking == "out" && day > inVal.value) {
 				outVal.value = day;
 				showText();
 				close();
 				return;
 			}
-			// 체크인 고르기 (체크아웃을 고르는 중 체크인보다 이른 날/같은 날을 누르면 체크인을 다시 고름)
 			inVal.value = day;
 			outVal.value = "";
 			picking = "out";
@@ -163,8 +143,8 @@
 
 		inText.addEventListener("click", function () { open(); });
 		outText.addEventListener("click", function () { open(); });
-		// 키보드로 칸에 들어왔을 때 : Enter / Space 로 달력 열기, 글자 입력은 막기
 		[inText, outText].forEach(function (el) {
+			// 칸에 직접 타자 못 치게 (달력으로만)
 			el.addEventListener("keydown", function (e) {
 				if (e.key == "Enter" || e.key == " ") {
 					e.preventDefault();
@@ -198,7 +178,7 @@
 				close();
 			}
 		});
-		// 체크아웃을 고르는 중 마우스를 올리면 기간을 미리 보여줌
+		// 체크아웃 고를 때 마우스 따라 기간 미리보기
 		box.addEventListener("mouseover", function (e) {
 			var b = e.target.closest(".rp-day");
 			if (picking != "out" || !b || b.disabled || b.dataset.day == hoverDay) return;
@@ -211,7 +191,7 @@
 			}
 		});
 
-		// 바깥을 누르거나 Esc 를 누르면 닫기
+		// 바깥 누르거나 Esc 면 닫기
 		document.addEventListener("mousedown", function (e) {
 			if (!box.hidden && !box.contains(e.target) && e.target != inText && e.target != outText) close();
 		});
@@ -219,7 +199,7 @@
 			if (e.key == "Escape") close();
 		});
 
-		form.rpRefresh = showText;
+		form.rpRefresh = showText;   // 페이지 달력에서 날짜 바꿨을 때 칸 글자 맞추기용
 		showText();
 	}
 })();

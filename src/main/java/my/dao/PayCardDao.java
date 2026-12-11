@@ -7,16 +7,15 @@ import java.util.List;
 import my.model.PayCard;
 import my.util.JdbcUtil;
 
-// pay_card 테이블 담당 DAO (회원별 등록 카드)
+// 간편결제 카드 (끝 4자리만 저장)
 public class PayCardDao {
 
-	// 내 카드 목록 (기본 카드가 맨 위, 나머지는 등록한 순)
 	public List<PayCard> selectByUser(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<PayCard> list = new ArrayList<PayCard>();
 		try {
-			pstmt = conn.prepareStatement("select * from pay_card where userId = ? order by isDefault desc, cardId");
+			pstmt = conn.prepareStatement("select * from pay_card where userId = ? order by isDefault desc, cardId");   // 기본 카드가 맨 위
 			pstmt.setString(1, userId);
 			rs = pstmt.executeQuery();
 			while (rs.next()) {
@@ -36,7 +35,7 @@ public class PayCardDao {
 		return list;
 	}
 
-	// 내 카드 한 장 : 없거나 남의 카드면 null
+	// 남의 카드 번호로 결제 못 하게 내 카드 중에서만 찾음
 	public PayCard selectMine(Connection conn, int cardId, String userId) throws SQLException {
 		for (PayCard card : selectByUser(conn, userId)) {
 			if (card.getCardId() == cardId) {
@@ -61,7 +60,7 @@ public class PayCardDao {
 		}
 	}
 
-	// 기본 카드 바꾸기 : 고른 카드만 1, 내 나머지 카드는 0 (내 카드인지 selectMine 으로 먼저 확인할 것)
+	// 고른 카드만 1, 나머지는 0
 	public void updateDefault(Connection conn, int cardId, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {
@@ -74,7 +73,6 @@ public class PayCardDao {
 		}
 	}
 
-	// 본인이 등록한 카드만 지운다 (where 에 userId 도 같이 넣어서 남의 것은 못 지움)
 	public void delete(Connection conn, int cardId, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {
@@ -87,7 +85,6 @@ public class PayCardDao {
 		}
 	}
 
-	// 회원 탈퇴 : 등록한 카드도 함께 지운다
 	public void deleteByUser(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		try {

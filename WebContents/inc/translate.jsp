@@ -1,36 +1,27 @@
 <%@ page pageEncoding="UTF-8" %>
-<%--
-	영어 화면 번역 스크립트 (언어가 영어일 때 footer.jsp 에서 include)
-	① 화면에 보이는 한글 글자(본문 글자, 버튼 글자, 입력칸 안내, 그림 설명)를 모은다
-	② 같은 문장은 한 번만, 40개씩 묶어서 lang/translate.jsp 로 보낸다 (fetch)
-	③ 받은 영어로 글자를 바꾼다
-	서버는 번역 캐시(DB)를 먼저 보고, 처음 보는 문장만 Ollama 로 번역한다.
-	이 탭에서 이미 번역한 문장은 sessionStorage 에 기억해서 다음 페이지에서는 바로 바꾼다.
-	※ 수업 범위 밖의 자바스크립트(fetch, TreeWalker)를 쓰지만, JSP 를 고치지 않고 모든 화면을 번역하려면 필요해서 쓴다.
---%>
+<%-- 영어 모드일 때 footer 에서 include. 화면의 한글을 모아서 영어로 바꿔 끼움 --%>
 <script>
 (function () {
-	var HANGUL = /[가-힣]/;   // 한글이 들어 있는 글자만 번역
+	var HANGUL = /[가-힣]/;
 	var url = "${pageContext.request.contextPath}/lang/translate.jsp";
 
 	document.documentElement.lang = "en";
 
-	// 이 탭에서 전에 번역해 둔 문장
+	// 한 번 번역한 건 브라우저에 기억해 둠 (페이지 넘어가도 다시 안 물어봄)
 	var memory = {};
 	try { memory = JSON.parse(sessionStorage.getItem("JAMJAM_EN") || "{}"); } catch (e) { memory = {}; }
-	var busy = 0;   // 번역 요청 중인 묶음 수 (0 이 되면 "Translating…" 표시를 지움)
+	var busy = 0;
 
-	// 나중에 fetch 로 넣은 내용(객실 정보·달력 팝업)은 js/roomPopup.js 가 jamjamTranslate(그 영역) 을 불러 번역한다
+	// 팝업처럼 나중에 생긴 부분도 번역할 수 있게 열어둠
 	window.jamjamTranslate = function (root) {
 		translateArea(root, false);
 	};
-	translateArea(document.body, true);   // 처음 열린 페이지 전체
+	translateArea(document.body, true);
 
-// root 안의 한글을 번역 (withTitle : 브라우저 탭 제목도 바꿀지)
 function translateArea(root, withTitle) {
-	var items = [];   // { el: 바꿀 대상, attr: 속성 이름(글자면 null), key: 번역할 한글, pre/post: 앞뒤 공백 }
+	var items = [];
 
-	// ① 본문 글자 모으기 (script, style, 입력 중인 textarea 는 건너뜀)
+	// 한글 들어간 글자 조각 다 모으기 (스크립트 안 글자는 빼고)
 	var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
 		acceptNode: function (node) {
 			var p = node.parentNode.nodeName;
@@ -43,7 +34,7 @@ function translateArea(root, withTitle) {
 		items.push({ el: walker.currentNode, attr: null, key: v.replace(/\s+/g, " ").trim(),
 				pre: /^\s/.test(v) ? " " : "", post: /\s$/.test(v) ? " " : "" });
 	}
-	// 버튼 글자, 입력칸 안내 글, 그림 설명, 말풍선
+	// 입력칸 안내 문구, 버튼 글자도
 	var els = root.querySelectorAll("[placeholder], [title], img[alt], input[type=submit], input[type=button]");
 	for (var i = 0; i < els.length; i++) {
 		var names = ["placeholder", "title", "alt", "value"];
@@ -58,16 +49,16 @@ function translateArea(root, withTitle) {
 		items.push({ el: null, attr: "title", key: document.title, pre: "", post: "" });
 	}
 
-	// 등록 카드 문구용 카드사 영어 이름 (카드 끝자리가 AI 와 번역 캐시에 남지 않게 규칙으로 바꾼다)
+	// 카드 이름은 AI 말고 직접 바꿈
 	var CARDS = { "신한카드": "Shinhan Card", "국민카드": "KB Card", "삼성카드": "Samsung Card", "현대카드": "Hyundai Card",
 			"롯데카드": "Lotte Card", "하나카드": "Hana Card", "우리카드": "Woori Card", "BC카드": "BC Card" };
 	function cardEn(all, dot, company, last4, rest) {
 		rest = (rest || "").replace("일시불", "Pay in full").replace(/(\d+)개월/, "$1 months");
-		for (var name in CARDS) rest = rest.replace(name, CARDS[name]);   // 별칭이 카드사 이름인 경우
+		for (var name in CARDS) rest = rest.replace(name, CARDS[name]);
 		return (dot || "") + (CARDS[company] || company) + " ****" + last4 + rest;
 	}
 
-	// 숫자만 다른 문구(가격, 평수, 호실, 인원)는 AI 에게 묻지 않고 규칙으로 바로 바꾼다
+	// 숫자 들어간 짧은 문구는 규칙으로 바로 바꿈 (AI 안 거침)
 	var RULES = [
 		[/^(· )?(\S+카드) \*{4}(\d{4})( [·\/] .+| \(.+\))?$/, cardEn],
 		[/^(\d+)장$/, "$1"],
@@ -122,6 +113,7 @@ function translateArea(root, withTitle) {
 		}
 	}
 
+	// 번역 있는 것만 바꿔 끼우기 (앞뒤 공백 유지)
 	function apply() {
 		for (var i = 0; i < items.length; i++) {
 			var it = items[i];
@@ -134,36 +126,37 @@ function translateArea(root, withTitle) {
 	}
 	apply();
 
-	// ② 아직 모르는 문장만 40개씩 서버로
+	// 아직 번역 없는 것만 서버로
 	var todo = [];
 	for (var i = 0; i < items.length; i++) {
 		if (!memory[items[i].key] && todo.indexOf(items[i].key) < 0) todo.push(items[i].key);
 	}
 	if (todo.length == 0) return;
-	document.documentElement.classList.add("translating");
+	document.documentElement.classList.add("translating");   // 번역 중에는 살짝 흐리게 (깜빡임 줄이기)
 
+	// 40개씩 나눠 보냄
 	for (var start = 0; start < todo.length; start += 40) {
 		var batch = todo.slice(start, start + 40);
 		var body = new URLSearchParams();
 		for (var k = 0; k < batch.length; k++) body.append("t", batch[k]);
 		busy++;
-		(function (batch) {
-			fetch(url, { method: "POST", body: body })
-				.then(function (res) { return res.json(); })
-				.then(function (enList) {
-					// ③ 받은 번역을 기억하고 화면에 반영 (한글 그대로 돌아온 것은 번역 실패)
-					for (var k = 0; k < batch.length; k++) {
-						if (enList[k] && enList[k] != batch[k]) memory[batch[k]] = enList[k];
-					}
-					try { sessionStorage.setItem("JAMJAM_EN", JSON.stringify(memory)); } catch (e) {}
-					apply();
-				})
-				.catch(function () {})
-				.then(function () {
-					busy--;
-					if (busy == 0) document.documentElement.classList.remove("translating");
-				});
-		})(batch);
+		sendBatch(batch, body);
+	}
+
+	async function sendBatch(batch, body) {
+		try {
+			const response = await fetch(url, { method: "POST", body: body });
+			const enList = await response.json();
+			for (var k = 0; k < batch.length; k++) {
+				if (enList[k] && enList[k] != batch[k]) memory[batch[k]] = enList[k];
+			}
+			try { sessionStorage.setItem("JAMJAM_EN", JSON.stringify(memory)); } catch (e) {}
+			apply();
+		} catch (error) {   // 실패하면 한글 그대로 둠
+		} finally {
+			busy--;
+			if (busy == 0) document.documentElement.classList.remove("translating");
+		}
 	}
 }
 })();

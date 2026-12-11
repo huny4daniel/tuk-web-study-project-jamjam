@@ -22,6 +22,7 @@
 			<td><c:out value="${m.phone}"/></td>
 			<td><c:out value="${m.email}"/></td>
 			<td><fmt:formatDate value="${m.registerTime}" pattern="yyyy-MM-dd"/></td>
+			<%-- admin 만 관리자 표시 --%>
 			<td>${m.userId == 'admin' ? '<span class="badge badge-gold">관리자</span>' : '이용자'}</td>
 		</tr>
 	</c:forEach>

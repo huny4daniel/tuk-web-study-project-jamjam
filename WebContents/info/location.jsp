@@ -1,15 +1,13 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ include file="/inc/header.jsp" %>
 <%@ include file="/inc/kakaoMap.jsp" %>
-<%-- 오시는 길 (DB 없이 보여주기만 하는 정적 페이지) --%>
 <div class="container">
 	<span class="eyebrow">LOCATION</span>
 	<h2 class="page-title">오시는 길</h2>
 	<p class="page-sub">길찾기 버튼을 누르면 지금 계신 곳에서 호텔까지 카카오맵 길찾기가 열립니다.</p>
 
-	<!-- 카카오 지도가 그려질 자리. 카카오 지도를 못 불러오면 안에 있는 구글 지도가 그대로 보인다 -->
 	<div id="map" class="map">
-		<iframe class="map" src="https://maps.google.com/maps?q=%EB%B0%B0%EA%B3%A7%ED%95%9C%EC%9A%B8%EA%B3%B5%EC%9B%90&z=15&output=embed" loading="lazy"></iframe>
+		<iframe class="map" src="https://maps.google.com/maps?q=%EB%B0%B0%EA%B3%A7%ED%95%9C%EC%9A%B8%EA%B3%B5%EC%9B%90&z=15&output=embed" loading="lazy"></iframe>   <%-- 카카오맵 못 불러오면 이거라도 보이게 --%>
 	</div>
 
 	<div class="box route-box">
@@ -19,13 +17,13 @@
 			<span class="muted">체크인 15:00 / 체크아웃 11:00</span>
 		</div>
 		<div class="route-btns">
+			<%-- 현재 위치에서 출발하는 카카오맵 길찾기 --%>
 			<button type="button" class="btn btn-gold" onclick="openRoute('traffic')">대중교통 길찾기</button>
 			<button type="button" class="btn btn-line" onclick="openRoute('car')">자동차 길찾기</button>
 			<button type="button" class="btn btn-line" onclick="openRoute('walk')">도보 길찾기</button>
 		</div>
 	</div>
 
-	<!-- 교통편 안내 : 글로만 보여준다 (길찾기는 위의 버튼으로) -->
 	<div class="info-grid">
 		<div class="item">
 			<div class="tag">SUBWAY</div>
@@ -50,17 +48,16 @@
 </div>
 
 <script>
-	// 길찾기 버튼을 누르자마자 열리도록 내 위치를 미리 받아 둔다 (inc/kakaoMap.jsp)
-	findMyPos();
+	findMyPos();   // 미리 위치 받아두기
 
-	// 카카오 지도에 호텔 위치 표시 (수업 restaurant-map.jsp 와 같은 방식)
+	// 지도 그리기 (수업 카카오맵 예제 방식)
 	if (kakaoReady()) {
 		var mapBox = document.getElementById("map");
-		mapBox.innerHTML = "";   // 대신 보여주던 구글 지도 지우기
+		mapBox.innerHTML = "";
 		var hotelPos = new kakao.maps.LatLng(HOTEL_LAT, HOTEL_LNG);
 		var map = new kakao.maps.Map(mapBox, { center: hotelPos, level: 4 });
 		var marker = new kakao.maps.Marker({ map: map, position: hotelPos, title: HOTEL_NAME });
-		new kakao.maps.InfoWindow({ content: '<div class="map-label">' + HOTEL_NAME + '</div>' }).open(map, marker);
+		new kakao.maps.InfoWindow({ content: '<div class="map-label">' + HOTEL_NAME + '</div>' }).open(map, marker);   // 마커 위 이름표
 	}
 </script>
 <%@ include file="/inc/footer.jsp" %>

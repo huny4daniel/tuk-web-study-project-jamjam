@@ -1,9 +1,9 @@
 package my.model;
 
-// 자주 묻는 질문 (faq 테이블 한 줄)
+// 자주 묻는 질문
 public class Faq {
 	private int faqId;
-	private String category;   // 분류 (예약·결제, 객실, 시설·서비스, 회원)
+	private String category;
 	private String question;
 	private String answer;
 

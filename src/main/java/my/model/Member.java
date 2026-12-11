@@ -2,7 +2,7 @@ package my.model;
 
 import java.util.Date;
 
-// 회원 정보 (member 테이블 한 줄)
+// 회원
 public class Member {
 	private String userId;
 	private String password;

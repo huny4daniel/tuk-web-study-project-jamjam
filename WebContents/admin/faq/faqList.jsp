@@ -1,14 +1,10 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*,java.util.*,my.util.*,my.dao.*,my.model.*" %>
 <%@ include file="/inc/adminHeader.jsp" %>
-<%--
-	자주 묻는 질문 관리 : 위에는 등록/수정 폼, 아래에는 목록
-	faqList.jsp            -> 빈 폼 (새 질문 등록)
-	faqList.jsp?faqId=3    -> 3번 질문이 채워진 폼 (수정)  (객실 roomForm.jsp 와 같은 방식)
---%>
 <%
+	// faqId 있으면 그 질문으로 폼 채워서 수정
 	String faqIdStr = request.getParameter("faqId");
-	Faq editFaq = new Faq();   // 등록일 때는 빈 객체
+	Faq editFaq = new Faq();
 	List<Faq> faqList = null;
 	Connection conn = ConnectionProvider.getConnection();
 	try {
@@ -31,7 +27,7 @@
 <div class="box" style="margin-top:24px;">
 	<h3>${isEdit ? '질문 수정' : '새 질문 등록'}</h3>
 	<form action="faqSave.jsp" method="post" onsubmit="return checkForm(this)">
-		<input type="hidden" name="faqId" value="${editFaq.faqId}">
+		<input type="hidden" name="faqId" value="${editFaq.faqId}">   <%-- 0 이면 새 질문 --%>
 		<table class="form">
 			<tr><th>분류</th>
 				<td>

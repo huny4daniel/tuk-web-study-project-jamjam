@@ -3,6 +3,7 @@
 <div class="container">
 	<div class="box form-box">
 		<h2 class="page-title">로그인</h2>
+		<%-- login.jsp 로 보냄 --%>
 		<form action="login.jsp" method="post">
 			<p><label>아이디</label><input type="text" name="userId"></p>
 			<p><label>비밀번호</label><input type="password" name="password"></p>

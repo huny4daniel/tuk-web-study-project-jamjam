@@ -3,35 +3,30 @@ package my.model;
 import java.time.LocalDate;
 import java.util.Date;
 
-// 회원이 가진 디지털 쿠폰 (member_coupon 테이블 한 줄 = 쿠폰함의 쿠폰 한 장)
-// 쿠폰 이름, 할인율, 기간은 발급할 때 coupon 테이블에서 복사해 둔다
-//   → join 없이 쿠폰함을 바로 보여줄 수 있다 (예약에 객실 이름을 같이 저장하는 것과 같은 방식)
+// 내 쿠폰함의 쿠폰 한 장
 public class MemberCoupon {
 	private int mcId;
 	private String userId;
 	private String couponCode;
 	private String couponName;
 	private int discountRate;
-	private String startDate;   // 'yyyy-MM-dd'
-	private String endDate;
-	private boolean used;       // 사용했으면 true
-	private int usedResId;      // 어느 예약에 썼는지 (안 썼으면 0)
+	private String startDate;
+	private String endDate;   // 받을 때 원본에서 복사해 온 값
+	private boolean used;   // 사용했는지
+	private int usedResId;   // 어느 예약에 썼는지 (취소하면 돌려주려고)
 	private Date issueDate;
 
-	// ---------- 화면용 계산 ----------
-	// 사용 기간이 지났나?
+	// 날짜는 'yyyy-MM-dd' 글자라 compareTo 로 비교해도 됨
 	public boolean isExpired() {
 		return endDate.compareTo(LocalDate.now().toString()) < 0;
 	}
-	// 아직 사용 기간 전인가?
 	public boolean isNotStarted() {
 		return startDate.compareTo(LocalDate.now().toString()) > 0;
 	}
-	// 지금 결제에 쓸 수 있나? (안 썼고, 기간 안)
+	// 지금 쓸 수 있는 쿠폰인지
 	public boolean isUsable() {
 		return !used && !isExpired() && !isNotStarted();
 	}
-	// 쿠폰함에 보여줄 상태 글자 (${mc.statusLabel})
 	public String getStatusLabel() {
 		if (used)          return "사용 완료";
 		if (isExpired())   return "기간 만료";
@@ -39,7 +34,6 @@ public class MemberCoupon {
 		return "사용 가능";
 	}
 
-	// ---------- getter / setter ----------
 	public int getMcId() {
 		return mcId;
 	}

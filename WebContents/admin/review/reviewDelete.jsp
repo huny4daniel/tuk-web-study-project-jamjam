@@ -8,7 +8,7 @@
 		Review review = dao.selectById(conn, Integer.parseInt(request.getParameter("reviewId")));
 		if (review != null) {
 			dao.deleteById(conn, review.getReviewId());
-			new RoomDao().removeRating(conn, review.getRoomId(), review.getRating());   // 객실 평점에서 빼기
+			new RoomDao().removeRating(conn, review.getRoomId(), review.getRating());   // 평균 평점에서도 빼기
 		}
 	} finally {
 		JdbcUtil.close(conn);
