@@ -3,6 +3,7 @@
 --  HeidiSQL에서 이 파일을 열고 전체 실행(F9)하면 됩니다.
 --  접속 정보: src/main/java/pool.jocl -> jdbc:mysql://localhost:3306/hotel (root / 12345)
 --  다시 실행하면 이 프로젝트 테이블만 지우고 처음부터 새로 만듭니다.
+--  샘플 예약 · 쿠폰 날짜는 실행한 날(CURDATE) 기준이라, 발표 당일 한 번 다시 실행하면 시연 화면이 그날에 맞춰집니다.
 -- =========================================================
 
 -- 이 프로젝트 전용 hotel 데이터베이스 (없으면 새로 만듦)
@@ -177,99 +178,195 @@ CREATE TABLE translation (
 -- 관리자 화면 [객실 관리 > 수정] 에서 사진을 올리면 DB 에 저장되고, 그 객실은 올린 사진이 대신 나옵니다.
 
 INSERT INTO member VALUES
-('admin', '1234', '호텔관리자', '02-1234-5678', 'admin@hotel.com', NOW()),
-('user1', '1234', '홍길동', '010-1111-2222', 'user1@test.com', NOW()),
-('user2', '1234', '김철수', '010-3333-4444', 'user2@test.com', NOW());
+('admin', '1234', '호텔관리자', '02-1234-5678', 'admin@hotel.com', NOW() - INTERVAL 400 DAY),
+('user1', '1234', '홍길동', '010-1111-2222', 'user1@test.com', NOW() - INTERVAL 120 DAY),
+('user2', '1234', '김철수', '010-3333-4444', 'user2@test.com', NOW() - INTERVAL 150 DAY),
+('user3', '1234', '이영희', '010-2468-1357', 'user3@test.com', NOW() - INTERVAL 210 DAY),
+('user4', '1234', '박민준', '010-9753-1246', 'user4@test.com', NOW() - INTERVAL 190 DAY),
+('user5', '1234', '최수아', '010-8642-7531', 'user5@test.com', NOW() - INTERVAL 170 DAY),
+('user6', '1234', '정우진', '010-1357-9246', 'user6@test.com', NOW() - INTERVAL 160 DAY),
+('user7', '1234', '강하늘', '010-5791-3468', 'user7@test.com', NOW() - INTERVAL 140 DAY),
+('user8', '1234', '윤서연', '010-4680-2579', 'user8@test.com', NOW() - INTERVAL 100 DAY);
 
--- 객실 50실, 12종 : 1~8번은 처음 만든 샘플 객실(샘플 예약·리뷰가 이 번호를 씀), 나머지는 층별로 추가한 객실
+-- 객실 50실, 12종 : 1~8번은 처음 만든 샘플 객실, 나머지는 층별로 추가한 객실
+--   avgRating · reviewCount · resCount 는 아래 샘플 예약 · 리뷰와 맞춘 값
 --   같은 유형은 크기·요금·인원이 모두 같고 전망만 다르다. 예약할 때 유형 + 전망을 고르면 남은 방 중 호실 번호가 가장 낮은 방이 자동 배정된다.
 --   조식은 객실이 아니라 예약 옵션 (결제 화면에서 포함/미포함 선택)
 INSERT INTO room (roomType, roomNo, roomSize, price, discountRate, capacity, baseGuests, extraPrice, bedCount, viewType, amenities, description, photo, photoType, avgRating, reviewCount, resCount) VALUES
-('스탠다드', '201호', 8, 89000, 0, 2, 2, 20000, 1, '시티뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 0, 0, 0),
-('스탠다드 트윈', '202호', 9, 99000, 10, 2, 2, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '싱글 침대 두 개가 있는 트윈 객실입니다.', NULL, NULL, 0, 0, 0),
+('스탠다드', '201호', 8, 89000, 0, 2, 2, 20000, 1, '시티뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 4, 1, 1),
+('스탠다드 트윈', '202호', 9, 99000, 10, 2, 2, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '싱글 침대 두 개가 있는 트윈 객실입니다.', NULL, NULL, 4, 1, 1),
 ('디럭스', '501호', 12, 139000, 0, 3, 2, 20000, 1, '오션뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 4.5, 2, 2),
-('디럭스', '502호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 1),
-('패밀리', '601호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 1),
-('스탠다드', '301호', 8, 89000, 0, 2, 2, 20000, 1, '파크뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 0, 0, 0),
-('주니어 스위트', '801호', 20, 239000, 10, 4, 2, 30000, 2, '오션뷰', 'WiFi,TV,욕조,거실', '거실과 침실이 분리된 스위트 객실입니다.', NULL, NULL, 0, 0, 0),
-('로열 스위트', '1001호', 35, 429000, 0, 4, 2, 50000, 2, '오션뷰', 'WiFi,TV,욕조,거실,주방', '최상층에 위치한 최고급 객실입니다.', NULL, NULL, 0, 0, 0),
-('스탠다드', '203호', 8, 89000, 0, 2, 2, 20000, 1, '시티뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 0, 0, 0),
+('디럭스', '502호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
+('패밀리', '601호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 5, 1, 2),
+('스탠다드', '301호', 8, 89000, 0, 2, 2, 20000, 1, '파크뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 3, 1, 1),
+('주니어 스위트', '801호', 20, 239000, 10, 4, 2, 30000, 2, '오션뷰', 'WiFi,TV,욕조,거실', '거실과 침실이 분리된 스위트 객실입니다.', NULL, NULL, 5, 1, 2),
+('로열 스위트', '1001호', 35, 429000, 0, 4, 2, 50000, 2, '오션뷰', 'WiFi,TV,욕조,거실,주방', '최상층에 위치한 최고급 객실입니다.', NULL, NULL, 5, 1, 3),
+('스탠다드', '203호', 8, 89000, 0, 2, 2, 20000, 1, '시티뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 4, 1, 1),
 ('스탠다드', '204호', 8, 89000, 0, 2, 2, 20000, 1, '파크뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 0, 0, 0),
-('스탠다드 트윈', '205호', 9, 99000, 10, 2, 2, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '싱글 침대 두 개가 있는 트윈 객실입니다.', NULL, NULL, 0, 0, 0),
-('슈페리어 트리플', '206호', 11, 121000, 0, 3, 3, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '더블 침대와 싱글 침대가 있어 세 명이 함께 머물기 좋은 객실입니다.', NULL, NULL, 0, 0, 0),
+('스탠다드 트윈', '205호', 9, 99000, 10, 2, 2, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '싱글 침대 두 개가 있는 트윈 객실입니다.', NULL, NULL, 4, 1, 1),
+('슈페리어 트리플', '206호', 11, 121000, 0, 3, 3, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '더블 침대와 싱글 침대가 있어 세 명이 함께 머물기 좋은 객실입니다.', NULL, NULL, 4, 1, 1),
 ('스탠다드', '302호', 8, 89000, 0, 2, 2, 20000, 1, '파크뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 0, 0, 0),
-('패밀리', '303호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 0),
-('패밀리', '304호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 0),
+('패밀리', '303호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 4, 1, 2),
+('패밀리', '304호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 1),
 ('스탠다드', '305호', 8, 89000, 0, 2, 2, 20000, 1, '시티뷰', 'WiFi,TV,냉장고', '합리적인 가격의 기본 객실입니다. 혼자 또는 둘이 머물기 좋습니다.', NULL, NULL, 0, 0, 0),
 ('슈페리어 트리플', '306호', 11, 121000, 0, 3, 3, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '더블 침대와 싱글 침대가 있어 세 명이 함께 머물기 좋은 객실입니다.', NULL, NULL, 0, 0, 0),
 ('스탠다드 트윈', '307호', 9, 99000, 10, 2, 2, 20000, 2, '파크뷰', 'WiFi,TV,냉장고', '싱글 침대 두 개가 있는 트윈 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스', '401호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스', '402호', 12, 139000, 0, 3, 2, 20000, 1, '파크뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
-('한실 온돌', '403호', 14, 163000, 10, 4, 2, 20000, 0, '파크뷰', 'WiFi,TV,온돌,다도세트', '침대 대신 따뜻한 온돌 바닥에 요를 깔아 드리는 한옥 감성 객실입니다.', NULL, NULL, 0, 0, 0),
-('한실 온돌', '404호', 14, 163000, 10, 4, 2, 20000, 0, '시티뷰', 'WiFi,TV,온돌,다도세트', '침대 대신 따뜻한 온돌 바닥에 요를 깔아 드리는 한옥 감성 객실입니다.', NULL, NULL, 0, 0, 0),
+('디럭스', '401호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 4, 1, 1),
+('디럭스', '402호', 12, 139000, 0, 3, 2, 20000, 1, '파크뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 1),
+('한실 온돌', '403호', 14, 163000, 10, 4, 2, 20000, 0, '파크뷰', 'WiFi,TV,온돌,다도세트', '침대 대신 따뜻한 온돌 바닥에 요를 깔아 드리는 한옥 감성 객실입니다.', NULL, NULL, 5, 1, 2),
+('한실 온돌', '404호', 14, 163000, 10, 4, 2, 20000, 0, '시티뷰', 'WiFi,TV,온돌,다도세트', '침대 대신 따뜻한 온돌 바닥에 요를 깔아 드리는 한옥 감성 객실입니다.', NULL, NULL, 4, 1, 2),
 ('슈페리어 트리플', '405호', 11, 121000, 0, 3, 3, 20000, 2, '시티뷰', 'WiFi,TV,냉장고', '더블 침대와 싱글 침대가 있어 세 명이 함께 머물기 좋은 객실입니다.', NULL, NULL, 0, 0, 0),
 ('스탠다드 트윈', '406호', 9, 99000, 10, 2, 2, 20000, 2, '시티뷰', 'WiFi,TV,냉장고', '싱글 침대 두 개가 있는 트윈 객실입니다.', NULL, NULL, 0, 0, 0),
 ('디럭스', '503호', 12, 139000, 0, 3, 2, 20000, 1, '파크뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스', '504호', 12, 139000, 0, 3, 2, 20000, 1, '오션뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스 테라스', '505호', 15, 179000, 10, 3, 2, 30000, 1, '오션뷰', 'WiFi,TV,욕조,테라스', '바다를 바라보는 개인 테라스가 딸린 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스 테라스', '506호', 15, 179000, 10, 3, 2, 30000, 1, '오션뷰', 'WiFi,TV,욕조,테라스', '바다를 바라보는 개인 테라스가 딸린 객실입니다.', NULL, NULL, 0, 0, 0),
+('디럭스', '504호', 12, 139000, 0, 3, 2, 20000, 1, '오션뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 5, 1, 2),
+('디럭스 테라스', '505호', 15, 179000, 10, 3, 2, 30000, 1, '오션뷰', 'WiFi,TV,욕조,테라스', '바다를 바라보는 개인 테라스가 딸린 객실입니다.', NULL, NULL, 5, 1, 2),
+('디럭스 테라스', '506호', 15, 179000, 10, 3, 2, 30000, 1, '오션뷰', 'WiFi,TV,욕조,테라스', '바다를 바라보는 개인 테라스가 딸린 객실입니다.', NULL, NULL, 5, 1, 1),
 ('패밀리', '602호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 0),
-('패밀리', '603호', 18, 199000, 10, 5, 3, 30000, 3, '오션뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 0),
-('복층 로프트', '604호', 16, 197000, 5, 4, 2, 25000, 2, '시티뷰', 'WiFi,TV,복층,거실,빔프로젝터', '아래층 거실과 위층 침실로 나뉜 복층 객실입니다. 빔프로젝터로 영화를 볼 수 있습니다.', NULL, NULL, 0, 0, 0),
-('복층 로프트', '605호', 16, 197000, 5, 4, 2, 25000, 2, '파크뷰', 'WiFi,TV,복층,거실,빔프로젝터', '아래층 거실과 위층 침실로 나뉜 복층 객실입니다. 빔프로젝터로 영화를 볼 수 있습니다.', NULL, NULL, 0, 0, 0),
-('디럭스', '606호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
+('패밀리', '603호', 18, 199000, 10, 5, 3, 30000, 3, '오션뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 5, 1, 1),
+('복층 로프트', '604호', 16, 197000, 5, 4, 2, 25000, 2, '시티뷰', 'WiFi,TV,복층,거실,빔프로젝터', '아래층 거실과 위층 침실로 나뉜 복층 객실입니다. 빔프로젝터로 영화를 볼 수 있습니다.', NULL, NULL, 4, 1, 2),
+('복층 로프트', '605호', 16, 197000, 5, 4, 2, 25000, 2, '파크뷰', 'WiFi,TV,복층,거실,빔프로젝터', '아래층 거실과 위층 침실로 나뉜 복층 객실입니다. 빔프로젝터로 영화를 볼 수 있습니다.', NULL, NULL, 5, 1, 2),
+('디럭스', '606호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 1),
 ('디럭스', '701호', 12, 139000, 0, 3, 2, 20000, 1, '파크뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
-('이그제큐티브 킹', '702호', 15, 239000, 15, 2, 2, 0, 1, '시티뷰', 'WiFi,TV,욕조,킹베드,안마의자', '킹 사이즈 침대와 안마의자를 갖춘 고층 비즈니스 객실입니다.', NULL, NULL, 0, 0, 0),
-('이그제큐티브 킹', '703호', 15, 239000, 15, 2, 2, 0, 1, '시티뷰', 'WiFi,TV,욕조,킹베드,안마의자', '킹 사이즈 침대와 안마의자를 갖춘 고층 비즈니스 객실입니다.', NULL, NULL, 0, 0, 0),
+('이그제큐티브 킹', '702호', 15, 239000, 15, 2, 2, 0, 1, '시티뷰', 'WiFi,TV,욕조,킹베드,안마의자', '킹 사이즈 침대와 안마의자를 갖춘 고층 비즈니스 객실입니다.', NULL, NULL, 4, 1, 2),
+('이그제큐티브 킹', '703호', 15, 239000, 15, 2, 2, 0, 1, '시티뷰', 'WiFi,TV,욕조,킹베드,안마의자', '킹 사이즈 침대와 안마의자를 갖춘 고층 비즈니스 객실입니다.', NULL, NULL, 0, 0, 1),
 ('패밀리', '704호', 18, 199000, 10, 5, 3, 30000, 3, '파크뷰', 'WiFi,TV,주방,세탁기', '가족 단위 투숙객을 위한 넓은 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스', '705호', 12, 139000, 0, 3, 2, 20000, 1, '오션뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
-('디럭스 테라스', '706호', 15, 179000, 10, 3, 2, 30000, 1, '오션뷰', 'WiFi,TV,욕조,테라스', '바다를 바라보는 개인 테라스가 딸린 객실입니다.', NULL, NULL, 0, 0, 0),
-('주니어 스위트', '802호', 20, 239000, 10, 4, 2, 30000, 2, '오션뷰', 'WiFi,TV,욕조,거실', '거실과 침실이 분리된 스위트 객실입니다.', NULL, NULL, 0, 0, 0),
-('스파 스위트', '803호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 0, 0, 0),
+('디럭스', '705호', 12, 139000, 0, 3, 2, 20000, 1, '오션뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 5, 1, 1),
+('디럭스 테라스', '706호', 15, 179000, 10, 3, 2, 30000, 1, '오션뷰', 'WiFi,TV,욕조,테라스', '바다를 바라보는 개인 테라스가 딸린 객실입니다.', NULL, NULL, 4, 1, 1),
+('주니어 스위트', '802호', 20, 239000, 10, 4, 2, 30000, 2, '오션뷰', 'WiFi,TV,욕조,거실', '거실과 침실이 분리된 스위트 객실입니다.', NULL, NULL, 4, 1, 1),
+('스파 스위트', '803호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 5, 1, 2),
 ('디럭스', '804호', 12, 139000, 0, 3, 2, 20000, 1, '시티뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
 ('이그제큐티브 킹', '805호', 15, 239000, 15, 2, 2, 0, 1, '시티뷰', 'WiFi,TV,욕조,킹베드,안마의자', '킹 사이즈 침대와 안마의자를 갖춘 고층 비즈니스 객실입니다.', NULL, NULL, 0, 0, 0),
 ('주니어 스위트', '901호', 20, 239000, 10, 4, 2, 30000, 2, '오션뷰', 'WiFi,TV,욕조,거실', '거실과 침실이 분리된 스위트 객실입니다.', NULL, NULL, 0, 0, 0),
-('스파 스위트', '902호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 0, 0, 0),
-('스파 스위트', '903호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 0, 0, 0),
+('스파 스위트', '902호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 5, 1, 1),
+('스파 스위트', '903호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 4, 1, 1),
 ('디럭스', '904호', 12, 139000, 0, 3, 2, 20000, 1, '파크뷰', 'WiFi,TV,욕조', '넓은 공간과 욕조를 갖춘 객실입니다.', NULL, NULL, 0, 0, 0),
 ('주니어 스위트', '905호', 20, 239000, 10, 4, 2, 30000, 2, '오션뷰', 'WiFi,TV,욕조,거실', '거실과 침실이 분리된 스위트 객실입니다.', NULL, NULL, 0, 0, 0),
-('로열 스위트', '1002호', 35, 429000, 0, 4, 2, 50000, 2, '오션뷰', 'WiFi,TV,욕조,거실,주방', '최상층에 위치한 최고급 객실입니다.', NULL, NULL, 0, 0, 0),
+('로열 스위트', '1002호', 35, 429000, 0, 4, 2, 50000, 2, '오션뷰', 'WiFi,TV,욕조,거실,주방', '최상층에 위치한 최고급 객실입니다.', NULL, NULL, 5, 1, 3),
 ('스파 스위트', '1003호', 22, 319000, 10, 2, 2, 0, 1, '오션뷰', 'WiFi,TV,스파욕조,거실,테라스', '바다가 보이는 스파 욕조가 있는 커플 전용 스위트입니다.', NULL, NULL, 0, 0, 0);
 
+-- 쿠폰 : 사용 기간도 실행한 날 기준
 INSERT INTO coupon (couponCode, couponName, discountRate, startDate, endDate, issueType) VALUES
-('WELCOME10', '신규 회원 10% 할인', 10, '2026-01-01', '2027-12-31', '가입축하'),
-('WINTER20', '겨울 시즌 20% 할인', 20, '2026-12-01', '2027-02-28', '다운로드'),
-('OCEAN15', '오션뷰 기념 15% 할인', 15, '2026-11-01', '2027-03-31', '다운로드'),
-('THANKS5', '감사 쿠폰 5% 할인', 5, '2026-01-01', '2027-12-31', '관리자지급'),
-('EXPIRED5', '만료된 쿠폰(테스트용)', 5, '2025-01-01', '2025-12-31', '다운로드');
+('WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, '가입축하'),
+('WINTER20', '시즌 한정 20% 할인', 20, CURDATE() - INTERVAL 20 DAY, CURDATE() + INTERVAL 70 DAY, '다운로드'),
+('OCEAN15', '오션뷰 기념 15% 할인', 15, CURDATE() - INTERVAL 40 DAY, CURDATE() + INTERVAL 110 DAY, '다운로드'),
+('THANKS5', '감사 쿠폰 5% 할인', 5, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, '관리자지급'),
+('EXPIRED5', '만료된 쿠폰(테스트용)', 5, CURDATE() - INTERVAL 400 DAY, CURDATE() - INTERVAL 35 DAY, '다운로드');
 
--- 샘플 쿠폰함 : user1 은 가입 쿠폰 + 받은 겨울 쿠폰 + 지난 쿠폰, user2 는 가입 쿠폰
+-- 쿠폰함 : user1 은 쓴 쿠폰(감사 쿠폰) · 쓸 수 있는 쿠폰 · 지난 쿠폰이 섞여 있고, 오션뷰 쿠폰은 [쿠폰 받기] 에 나옴
 INSERT INTO member_coupon (userId, couponCode, couponName, discountRate, startDate, endDate, used, usedResId, issueDate) VALUES
-('user1', 'WELCOME10', '신규 회원 10% 할인', 10, '2026-01-01', '2027-12-31', 0, 0, '2026-09-01 10:00:00'),
-('user1', 'WINTER20', '겨울 시즌 20% 할인', 20, '2026-12-01', '2027-02-28', 0, 0, '2026-11-10 10:00:00'),
-('user1', 'EXPIRED5', '만료된 쿠폰(테스트용)', 5, '2025-01-01', '2025-12-31', 0, 0, '2025-06-01 10:00:00'),
-('user2', 'WELCOME10', '신규 회원 10% 할인', 10, '2026-01-01', '2027-12-31', 0, 0, '2026-08-20 10:00:00');
+('user1', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 115 DAY + INTERVAL 10 HOUR),
+('user1', 'WINTER20', '시즌 한정 20% 할인', 20, CURDATE() - INTERVAL 20 DAY, CURDATE() + INTERVAL 70 DAY, 0, 0, CURDATE() - INTERVAL 10 DAY + INTERVAL 10 HOUR),
+('user1', 'EXPIRED5', '만료된 쿠폰(테스트용)', 5, CURDATE() - INTERVAL 400 DAY, CURDATE() - INTERVAL 35 DAY, 0, 0, CURDATE() - INTERVAL 200 DAY + INTERVAL 10 HOUR),
+('user1', 'THANKS5', '감사 쿠폰 5% 할인', 5, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 1, 47, CURDATE() - INTERVAL 30 DAY + INTERVAL 10 HOUR),
+('user2', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 150 DAY + INTERVAL 10 HOUR),
+('user3', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 210 DAY + INTERVAL 10 HOUR),
+('user4', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 190 DAY + INTERVAL 10 HOUR),
+('user5', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 170 DAY + INTERVAL 10 HOUR),
+('user6', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 160 DAY + INTERVAL 10 HOUR),
+('user7', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 140 DAY + INTERVAL 10 HOUR),
+('user8', 'WELCOME10', '신규 회원 10% 할인', 10, CURDATE() - INTERVAL 365 DAY, CURDATE() + INTERVAL 365 DAY, 0, 0, CURDATE() - INTERVAL 100 DAY + INTERVAL 10 HOUR),
+('user5', 'OCEAN15', '오션뷰 기념 15% 할인', 15, CURDATE() - INTERVAL 40 DAY, CURDATE() + INTERVAL 110 DAY, 0, 0, CURDATE() - INTERVAL 12 DAY + INTERVAL 10 HOUR);
 
--- user1 : 지난 숙박 2건(리뷰 작성 가능/작성 완료), 앞으로의 예약 1건
--- user2 : 지난 숙박 1건(리뷰 작성 완료)
-INSERT INTO reservation (userId, roomId, roomType, roomNo, checkIn, checkOut, guests, totalPrice, breakfastCount, breakfastPrice, couponCode, payMethod, requestNote, guestName, guestPhone, status, reviewed, resDate) VALUES
-('user1', 3, '디럭스', '501호', '2026-10-01', '2026-10-03', 2, 458000, 2, 80000, NULL, '카드결제', NULL, '홍길동', '010-1111-2222', '예약완료', 1, '2026-09-20 10:00:00'),
-('user1', 4, '디럭스', '502호', '2026-10-15', '2026-10-16', 2, 139000, 0, 0, NULL, '카드결제', '바다가 잘 보이는 높은 층으로 부탁드려요.', '홍길동', '010-1111-2222', '예약완료', 0, '2026-10-01 12:00:00'),
-('user2', 3, '디럭스', '501호', '2026-09-10', '2026-09-12', 3, 538000, 3, 120000, NULL, '계좌이체', NULL, '김철수', '010-3333-4444', '예약완료', 1, '2026-09-01 09:00:00'),
-('user1', 5, '패밀리', '601호', '2026-12-24', '2026-12-26', 4, 618200, 4, 160000, NULL, '카드결제', '아이가 있어서 아기 침대가 필요합니다. 크리스마스 케이크 준비가 가능할까요?', '홍어머니', '010-5555-6666', '예약완료', 0, '2026-11-01 15:00:00');
+-- 예약 : 오늘 기준 지난 숙박 · 투숙 중 · 앞으로의 예약
+--   오늘~내일 검색 → 로열 스위트 · 복층 로프트 SOLD OUT, 이그제큐티브 킹 남은 1실 / 일주일 뒤 2박 → 로열 스위트 · 한실 온돌 SOLD OUT
+--   user1 : 리뷰 쓸 지난 숙박 1건, 리뷰 쓴 숙박 1건, 취소 가능한 예약 1건, 취소한 예약 1건
+INSERT INTO reservation (userId, roomId, roomType, roomNo, checkIn, checkOut, guests, children, totalPrice, breakfastCount, breakfastPrice, couponCode, payMethod, payDetail, requestNote, guestName, guestPhone, status, reviewed, resDate) VALUES
+('user3', 8, '로열 스위트', '1001호', CURDATE() - INTERVAL 140 DAY, CURDATE() - INTERVAL 138 DAY, 2, 0, 1038000, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 1, CURDATE() - INTERVAL 152 DAY + INTERVAL 14 HOUR),
+('user4', 41, '스파 스위트', '803호', CURDATE() - INTERVAL 130 DAY, CURDATE() - INTERVAL 129 DAY, 2, 0, 337100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '박민준', '010-9753-1246', '예약완료', 1, CURDATE() - INTERVAL 142 DAY + INTERVAL 14 HOUR),
+('user6', 1, '스탠다드', '201호', CURDATE() - INTERVAL 120 DAY, CURDATE() - INTERVAL 119 DAY, 1, 0, 89000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '정우진', '010-1357-9246', '예약완료', 1, CURDATE() - INTERVAL 132 DAY + INTERVAL 14 HOUR),
+('user3', 2, '스탠다드 트윈', '202호', CURDATE() - INTERVAL 110 DAY, CURDATE() - INTERVAL 108 DAY, 2, 0, 218200, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 1, CURDATE() - INTERVAL 122 DAY + INTERVAL 14 HOUR),
+('user7', 27, '디럭스 테라스', '505호', CURDATE() - INTERVAL 105 DAY, CURDATE() - INTERVAL 103 DAY, 2, 0, 502200, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '강하늘', '010-5791-3468', '예약완료', 1, CURDATE() - INTERVAL 117 DAY + INTERVAL 14 HOUR),
+('user4', 5, '패밀리', '601호', CURDATE() - INTERVAL 100 DAY, CURDATE() - INTERVAL 98 DAY, 4, 1, 538200, 4, 140000, NULL, '일반결제', '현대카드 / 일시불', NULL, '박민준', '010-9753-1246', '예약완료', 1, CURDATE() - INTERVAL 112 DAY + INTERVAL 14 HOUR),
+('user2', 3, '디럭스', '501호', CURDATE() - INTERVAL 95 DAY, CURDATE() - INTERVAL 93 DAY, 3, 0, 538000, 3, 120000, NULL, '계좌이체', '입금자 김철수 · 잠잠은행 000-0000-0000', NULL, '김철수', '010-3333-4444', '예약완료', 1, CURDATE() - INTERVAL 107 DAY + INTERVAL 14 HOUR),
+('user5', 35, '이그제큐티브 킹', '702호', CURDATE() - INTERVAL 95 DAY, CURDATE() - INTERVAL 94 DAY, 1, 0, 203150, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '최수아', '010-8642-7531', '예약완료', 1, CURDATE() - INTERVAL 107 DAY + INTERVAL 14 HOUR),
+('user6', 21, '한실 온돌', '403호', CURDATE() - INTERVAL 90 DAY, CURDATE() - INTERVAL 88 DAY, 4, 0, 573400, 4, 160000, NULL, '일반결제', '현대카드 / 일시불', NULL, '정우진', '010-1357-9246', '예약완료', 1, CURDATE() - INTERVAL 102 DAY + INTERVAL 14 HOUR),
+('user2', 7, '주니어 스위트', '801호', CURDATE() - INTERVAL 85 DAY, CURDATE() - INTERVAL 83 DAY, 2, 0, 610200, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 1, CURDATE() - INTERVAL 97 DAY + INTERVAL 14 HOUR),
+('user3', 26, '디럭스', '504호', CURDATE() - INTERVAL 80 DAY, CURDATE() - INTERVAL 79 DAY, 2, 0, 189000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 1, CURDATE() - INTERVAL 92 DAY + INTERVAL 14 HOUR),
+('user5', 49, '로열 스위트', '1002호', CURDATE() - INTERVAL 75 DAY, CURDATE() - INTERVAL 74 DAY, 2, 0, 479000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '최수아', '010-8642-7531', '예약완료', 1, CURDATE() - INTERVAL 87 DAY + INTERVAL 14 HOUR),
+('user7', 6, '스탠다드', '301호', CURDATE() - INTERVAL 70 DAY, CURDATE() - INTERVAL 68 DAY, 2, 0, 218000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '강하늘', '010-5791-3468', '예약완료', 1, CURDATE() - INTERVAL 82 DAY + INTERVAL 14 HOUR),
+('user6', 14, '패밀리', '303호', CURDATE() - INTERVAL 65 DAY, CURDATE() - INTERVAL 64 DAY, 4, 2, 259100, 4, 60000, NULL, '일반결제', '현대카드 / 일시불', NULL, '정우진', '010-1357-9246', '예약완료', 1, CURDATE() - INTERVAL 77 DAY + INTERVAL 14 HOUR),
+('user1', 3, '디럭스', '501호', CURDATE() - INTERVAL 60 DAY, CURDATE() - INTERVAL 58 DAY, 2, 0, 458000, 2, 80000, NULL, '일반결제', '신한카드 / 일시불', NULL, '홍길동', '010-1111-2222', '예약완료', 1, CURDATE() - INTERVAL 72 DAY + INTERVAL 14 HOUR),
+('user3', 31, '복층 로프트', '604호', CURDATE() - INTERVAL 60 DAY, CURDATE() - INTERVAL 58 DAY, 3, 0, 424300, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 1, CURDATE() - INTERVAL 72 DAY + INTERVAL 14 HOUR),
+('user7', 45, '스파 스위트', '902호', CURDATE() - INTERVAL 58 DAY, CURDATE() - INTERVAL 56 DAY, 2, 0, 754200, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '강하늘', '010-5791-3468', '예약완료', 1, CURDATE() - INTERVAL 70 DAY + INTERVAL 14 HOUR),
+('user8', 12, '슈페리어 트리플', '206호', CURDATE() - INTERVAL 55 DAY, CURDATE() - INTERVAL 54 DAY, 3, 0, 141000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 1, CURDATE() - INTERVAL 67 DAY + INTERVAL 14 HOUR),
+('user5', 11, '스탠다드 트윈', '205호', CURDATE() - INTERVAL 50 DAY, CURDATE() - INTERVAL 49 DAY, 2, 0, 109100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '최수아', '010-8642-7531', '예약완료', 1, CURDATE() - INTERVAL 62 DAY + INTERVAL 14 HOUR),
+('user2', 28, '디럭스 테라스', '506호', CURDATE() - INTERVAL 48 DAY, CURDATE() - INTERVAL 47 DAY, 2, 0, 211100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 1, CURDATE() - INTERVAL 60 DAY + INTERVAL 14 HOUR),
+('user4', 19, '디럭스', '401호', CURDATE() - INTERVAL 45 DAY, CURDATE() - INTERVAL 43 DAY, 2, 0, 358000, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '박민준', '010-9753-1246', '예약완료', 1, CURDATE() - INTERVAL 57 DAY + INTERVAL 14 HOUR),
+('user8', 30, '패밀리', '603호', CURDATE() - INTERVAL 40 DAY, CURDATE() - INTERVAL 38 DAY, 4, 0, 678200, 4, 160000, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 1, CURDATE() - INTERVAL 52 DAY + INTERVAL 14 HOUR),
+('user7', 40, '주니어 스위트', '802호', CURDATE() - INTERVAL 35 DAY, CURDATE() - INTERVAL 34 DAY, 2, 0, 265100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '강하늘', '010-5791-3468', '예약완료', 1, CURDATE() - INTERVAL 47 DAY + INTERVAL 14 HOUR),
+('user2', 15, '패밀리', '304호', CURDATE() - INTERVAL 33 DAY, CURDATE() - INTERVAL 31 DAY, 4, 0, 618200, 4, 160000, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 0, CURDATE() - INTERVAL 45 DAY + INTERVAL 14 HOUR),
+('user5', 38, '디럭스', '705호', CURDATE() - INTERVAL 30 DAY, CURDATE() - INTERVAL 29 DAY, 2, 0, 189000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '최수아', '010-8642-7531', '예약완료', 1, CURDATE() - INTERVAL 42 DAY + INTERVAL 14 HOUR),
+('user6', 33, '디럭스', '606호', CURDATE() - INTERVAL 28 DAY, CURDATE() - INTERVAL 27 DAY, 2, 0, 139000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '정우진', '010-1357-9246', '예약완료', 0, CURDATE() - INTERVAL 40 DAY + INTERVAL 14 HOUR),
+('user8', 9, '스탠다드', '203호', CURDATE() - INTERVAL 25 DAY, CURDATE() - INTERVAL 24 DAY, 2, 0, 129000, 2, 40000, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 1, CURDATE() - INTERVAL 37 DAY + INTERVAL 14 HOUR),
+('user3', 46, '스파 스위트', '903호', CURDATE() - INTERVAL 22 DAY, CURDATE() - INTERVAL 21 DAY, 2, 0, 337100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 1, CURDATE() - INTERVAL 34 DAY + INTERVAL 14 HOUR),
+('user4', 22, '한실 온돌', '404호', CURDATE() - INTERVAL 20 DAY, CURDATE() - INTERVAL 19 DAY, 3, 0, 166700, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '박민준', '010-9753-1246', '예약완료', 1, CURDATE() - INTERVAL 32 DAY + INTERVAL 14 HOUR),
+('user6', 39, '디럭스 테라스', '706호', CURDATE() - INTERVAL 15 DAY, CURDATE() - INTERVAL 14 DAY, 2, 0, 211100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '정우진', '010-1357-9246', '예약완료', 1, CURDATE() - INTERVAL 27 DAY + INTERVAL 14 HOUR),
+('user8', 32, '복층 로프트', '605호', CURDATE() - INTERVAL 12 DAY, CURDATE() - INTERVAL 11 DAY, 2, 0, 207150, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 1, CURDATE() - INTERVAL 24 DAY + INTERVAL 14 HOUR),
+('user5', 20, '디럭스', '402호', CURDATE() - INTERVAL 10 DAY, CURDATE() - INTERVAL 9 DAY, 2, 0, 159000, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '최수아', '010-8642-7531', '예약완료', 0, CURDATE() - INTERVAL 22 DAY + INTERVAL 14 HOUR),
+('user1', 7, '주니어 스위트', '801호', CURDATE() - INTERVAL 6 DAY, CURDATE() - INTERVAL 4 DAY, 2, 0, 610200, 2, 80000, NULL, '일반결제', '신한카드 / 일시불', '창가 쪽 소파 자리 부탁드려요.', '홍길동', '010-1111-2222', '예약완료', 0, CURDATE() - INTERVAL 18 DAY + INTERVAL 14 HOUR),
+('user6', 32, '복층 로프트', '605호', CURDATE() - INTERVAL 2 DAY, CURDATE() + INTERVAL 1 DAY, 2, 0, 741450, 2, 120000, NULL, '일반결제', '현대카드 / 일시불', NULL, '정우진', '010-1357-9246', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
+('user3', 8, '로열 스위트', '1001호', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 2 DAY, 2, 0, 1557000, 2, 120000, NULL, '일반결제', '현대카드 / 일시불', '늦은 체크인 (21시 이후)', '이영희', '010-2468-1357', '예약완료', 0, CURDATE() - INTERVAL 4 DAY + INTERVAL 14 HOUR),
+('user2', 26, '디럭스', '504호', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 1 DAY, 2, 0, 458000, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 0, CURDATE() - INTERVAL 4 DAY + INTERVAL 14 HOUR),
+('user8', 36, '이그제큐티브 킹', '703호', CURDATE() - INTERVAL 1 DAY, CURDATE() + INTERVAL 1 DAY, 2, 0, 486300, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 0, CURDATE() - INTERVAL 4 DAY + INTERVAL 14 HOUR),
+('user5', 31, '복층 로프트', '604호', CURDATE(), CURDATE() + INTERVAL 2 DAY, 3, 0, 544300, 3, 120000, NULL, '계좌이체', '입금자 최수아 · 잠잠은행 000-0000-0000', '높은 층 희망', '최수아', '010-8642-7531', '예약완료', 0, CURDATE() - INTERVAL 3 DAY + INTERVAL 14 HOUR),
+('user7', 35, '이그제큐티브 킹', '702호', CURDATE(), CURDATE() + INTERVAL 1 DAY, 2, 0, 203150, 0, 0, NULL, '일반결제', '현대카드 / 일시불', '조용한 객실 희망', '강하늘', '010-5791-3468', '예약완료', 0, CURDATE() - INTERVAL 3 DAY + INTERVAL 14 HOUR),
+('user4', 49, '로열 스위트', '1002호', CURDATE(), CURDATE() + INTERVAL 2 DAY, 3, 1, 1058000, 3, 100000, NULL, '간편결제', '신한카드 ****1234 / 일시불', '결혼기념일이에요. 케이크 준비가 가능할까요?', '박민준', '010-9753-1246', '예약완료', 0, CURDATE() - INTERVAL 3 DAY + INTERVAL 14 HOUR),
+('user5', 41, '스파 스위트', '803호', CURDATE() + INTERVAL 3 DAY, CURDATE() + INTERVAL 4 DAY, 2, 0, 337100, 0, 0, NULL, '일반결제', '현대카드 / 일시불', '기념일 (케이크 문의)', '최수아', '010-8642-7531', '예약완료', 0, CURDATE() - INTERVAL 9 DAY + INTERVAL 14 HOUR),
+('user7', 14, '패밀리', '303호', CURDATE() + INTERVAL 5 DAY, CURDATE() + INTERVAL 7 DAY, 4, 2, 518200, 4, 120000, NULL, '일반결제', '현대카드 / 일시불', NULL, '강하늘', '010-5791-3468', '예약완료', 0, CURDATE() - INTERVAL 7 DAY + INTERVAL 14 HOUR),
+('user2', 8, '로열 스위트', '1001호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 2, 0, 1038000, 2, 80000, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
+('user3', 21, '한실 온돌', '403호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 4, 0, 573400, 4, 160000, NULL, '간편결제', '신한카드 ****1234 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
+('user8', 22, '한실 온돌', '404호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 2, 0, 293400, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
+('user6', 49, '로열 스위트', '1002호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 3, 0, 1058000, 0, 0, NULL, '계좌이체', '입금자 정우진 · 잠잠은행 000-0000-0000', NULL, '정우진', '010-1357-9246', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
+('user1', 5, '패밀리', '601호', CURDATE() + INTERVAL 12 DAY, CURDATE() + INTERVAL 14 DAY, 4, 2, 498290, 4, 120000, 'THANKS5', '일반결제', '신한카드 / 일시불', '아기 침대 요청, 높은 층 희망', '홍어머니', '010-5555-6666', '예약완료', 0, CURDATE() + INTERVAL 14 HOUR),
+('user2', 27, '디럭스 테라스', '505호', CURDATE() + INTERVAL 20 DAY, CURDATE() + INTERVAL 22 DAY, 2, 0, 422200, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 0, CURDATE() + INTERVAL 8 DAY + INTERVAL 14 HOUR),
+('user1', 1, '스탠다드', '201호', CURDATE() + INTERVAL 30 DAY, CURDATE() + INTERVAL 31 DAY, 2, 0, 89000, 0, 0, NULL, '일반결제', '신한카드 / 일시불', NULL, '홍길동', '010-1111-2222', '취소', 0, CURDATE() + INTERVAL 18 DAY + INTERVAL 14 HOUR);
 
 INSERT INTO review (resId, userId, roomId, roomType, rating, content, regDate) VALUES
-(1, 'user1', 3, '디럭스', 5, '객실이 깨끗하고 조식이 맛있었어요. 다음에도 이용하겠습니다.', '2026-10-04 09:00:00'),
-(3, 'user2', 3, '디럭스', 4, '넓고 조용해서 좋았습니다. 욕조도 만족스러웠어요.', '2026-09-13 11:00:00');
+(1, 'user3', 8, '로열 스위트', 5, '최상층 바다 전망은 정말 잊을 수 없을 것 같아요.', CURDATE() - INTERVAL 137 DAY + INTERVAL 11 HOUR),
+(2, 'user4', 41, '스파 스위트', 5, '객실 안 스파가 정말 힐링이었어요.', CURDATE() - INTERVAL 128 DAY + INTERVAL 11 HOUR),
+(3, 'user6', 1, '스탠다드', 4, '혼자 출장 와서 묵기 딱 좋았습니다.', CURDATE() - INTERVAL 118 DAY + INTERVAL 11 HOUR),
+(4, 'user3', 2, '스탠다드 트윈', 4, '트윈 침대라 친구랑 편하게 잤어요.', CURDATE() - INTERVAL 107 DAY + INTERVAL 11 HOUR),
+(5, 'user7', 27, '디럭스 테라스', 5, '테라스에서 바다 보며 마시는 커피가 최고예요.', CURDATE() - INTERVAL 102 DAY + INTERVAL 11 HOUR),
+(6, 'user4', 5, '패밀리', 5, '아이들이 넓은 방이라고 너무 좋아했어요. 주방도 유용했습니다.', CURDATE() - INTERVAL 97 DAY + INTERVAL 11 HOUR),
+(7, 'user2', 3, '디럭스', 4, '넓고 조용해서 좋았습니다. 욕조도 만족스러웠어요.', CURDATE() - INTERVAL 92 DAY + INTERVAL 11 HOUR),
+(8, 'user5', 35, '이그제큐티브 킹', 4, '출장으로 묵었는데 책상이 넓어서 일하기 좋았어요.', CURDATE() - INTERVAL 93 DAY + INTERVAL 11 HOUR),
+(9, 'user6', 21, '한실 온돌', 5, '부모님이 온돌방을 정말 좋아하셨어요. 바닥이 따뜻해요.', CURDATE() - INTERVAL 87 DAY + INTERVAL 11 HOUR),
+(10, 'user2', 7, '주니어 스위트', 5, '거실이 따로 있어서 호캉스 느낌 제대로 났어요.', CURDATE() - INTERVAL 82 DAY + INTERVAL 11 HOUR),
+(11, 'user3', 26, '디럭스', 5, '오션뷰는 꼭 고르세요. 아침에 커튼 열자마자 바다가 보여요.', CURDATE() - INTERVAL 78 DAY + INTERVAL 11 HOUR),
+(12, 'user5', 49, '로열 스위트', 5, '기념일에 묵었는데 직원분들이 세심하게 챙겨 주셨어요.', CURDATE() - INTERVAL 73 DAY + INTERVAL 11 HOUR),
+(13, 'user7', 6, '스탠다드', 3, '방이 조금 작지만 깔끔하고 위치가 좋아요.', CURDATE() - INTERVAL 67 DAY + INTERVAL 11 HOUR),
+(14, 'user6', 14, '패밀리', 4, '가족 여행으로 딱이에요. 세탁기가 있어서 편했어요.', CURDATE() - INTERVAL 63 DAY + INTERVAL 11 HOUR),
+(15, 'user1', 3, '디럭스', 5, '객실이 깨끗하고 조식이 맛있었어요. 다음에도 이용하겠습니다.', CURDATE() - INTERVAL 57 DAY + INTERVAL 11 HOUR),
+(16, 'user3', 31, '복층 로프트', 4, '복층 구조가 독특해서 아이가 신나 했어요.', CURDATE() - INTERVAL 57 DAY + INTERVAL 11 HOUR),
+(17, 'user7', 45, '스파 스위트', 5, '둘만의 여행으로 완벽했어요. 스파 물도 금방 따뜻해져요.', CURDATE() - INTERVAL 55 DAY + INTERVAL 11 HOUR),
+(18, 'user8', 12, '슈페리어 트리플', 4, '셋이 묵기에 침대 구성이 편했어요.', CURDATE() - INTERVAL 53 DAY + INTERVAL 11 HOUR),
+(19, 'user5', 11, '스탠다드 트윈', 4, '공원 쪽이라 아침 산책하기 좋았어요.', CURDATE() - INTERVAL 48 DAY + INTERVAL 11 HOUR),
+(20, 'user2', 28, '디럭스 테라스', 5, '테라스가 넓어서 저녁에 바람 쐬기 좋았어요.', CURDATE() - INTERVAL 46 DAY + INTERVAL 11 HOUR),
+(21, 'user4', 19, '디럭스', 4, '시티뷰라 야경이 예뻤습니다. 가성비 좋아요.', CURDATE() - INTERVAL 42 DAY + INTERVAL 11 HOUR),
+(22, 'user8', 30, '패밀리', 5, '오션뷰 패밀리 객실 강추합니다. 다음에도 여기로 올게요.', CURDATE() - INTERVAL 37 DAY + INTERVAL 11 HOUR),
+(23, 'user7', 40, '주니어 스위트', 4, '스위트치고 가격이 합리적이에요.', CURDATE() - INTERVAL 33 DAY + INTERVAL 11 HOUR),
+(25, 'user5', 38, '디럭스', 5, '노을 질 때 창가 자리가 최고였어요.', CURDATE() - INTERVAL 28 DAY + INTERVAL 11 HOUR),
+(27, 'user8', 9, '스탠다드', 4, '조식이 생각보다 다양했어요. 가격 대비 만족합니다.', CURDATE() - INTERVAL 23 DAY + INTERVAL 11 HOUR),
+(28, 'user3', 46, '스파 스위트', 4, '스파는 좋은데 욕실 환기가 조금 아쉬웠어요.', CURDATE() - INTERVAL 20 DAY + INTERVAL 11 HOUR),
+(29, 'user4', 22, '한실 온돌', 4, '요가 푹신해서 잘 잤습니다.', CURDATE() - INTERVAL 18 DAY + INTERVAL 11 HOUR),
+(30, 'user6', 39, '디럭스 테라스', 4, '전망은 좋은데 주말이라 조금 붐볐어요.', CURDATE() - INTERVAL 13 DAY + INTERVAL 11 HOUR),
+(31, 'user8', 32, '복층 로프트', 5, '위층 침실이 아늑해요. 사진보다 실물이 더 예뻐요.', CURDATE() - INTERVAL 10 DAY + INTERVAL 11 HOUR);
 
--- user1 이 등록해 둔 투숙객
+-- user1 이 등록해 둔 투숙객과 카드 (결제 화면 [투숙객] · [간편결제] 시연용)
 INSERT INTO guest (userId, name, phone, relation) VALUES
 ('user1', '홍어머니', '010-5555-6666', '가족'),
 ('user1', '이친구', '010-7777-8888', '친구');
 
+INSERT INTO pay_card (userId, cardCompany, cardName, last4, isDefault) VALUES
+('user1', '신한카드', '생활비 카드', '1234', 1),
+('user1', '현대카드', '여행용', '5678', 0);
+
+-- 1:1 문의 : 답변 완료 2건, 답변 대기 2건 (관리자 답변 시연용)
 INSERT INTO qna (userId, title, content, answer, regDate, answerDate) VALUES
-('user1', '주차 가능한가요?', '차를 가지고 가려고 하는데 주차가 가능한지 궁금합니다.', '네, 투숙객은 지하 주차장을 무료로 이용하실 수 있습니다.', '2026-10-20 10:00:00', '2026-10-20 14:00:00'),
-('user1', '얼리 체크인 문의', '오전 11시쯤 도착 예정인데 일찍 체크인할 수 있을까요?', NULL, '2026-11-02 18:00:00', NULL);
+('user1', '주차 가능한가요?', '차를 가지고 가려고 하는데 주차가 가능한지 궁금합니다.', '네, 투숙객은 지하 주차장을 무료로 이용하실 수 있습니다. (1객실 1대)', CURDATE() - INTERVAL 40 DAY + INTERVAL 10 HOUR, CURDATE() - INTERVAL 40 DAY + INTERVAL 14 HOUR),
+('user3', '조식 시간 문의', '조식은 몇 시까지 먹을 수 있나요?', '조식은 2층 레스토랑에서 07:00 ~ 10:00 에 드실 수 있습니다.', CURDATE() - INTERVAL 9 DAY + INTERVAL 9 HOUR, CURDATE() - INTERVAL 9 DAY + INTERVAL 13 HOUR),
+('user1', '얼리 체크인 문의', '오전 11시쯤 도착 예정인데 일찍 체크인할 수 있을까요?', NULL, CURDATE() - INTERVAL 1 DAY + INTERVAL 18 HOUR, NULL),
+('user7', '반려견 동반 문의', '소형견과 함께 묵을 수 있는 객실이 있나요?', NULL, CURDATE() + INTERVAL 8 HOUR, NULL);
 
 INSERT INTO faq (category, question, answer) VALUES
 ('예약·결제', '예약은 어떻게 하나요?', '메인 화면에서 날짜와 인원을 고르면 묵을 수 있는 객실 유형이 나옵니다. 객실 유형을 고르고 결제 화면에서 전망·조식 옵션, 쿠폰, 결제 방법을 고르면 예약이 완료됩니다.\n호실은 고른 유형·전망의 남은 객실 중에서 자동으로 배정됩니다. 로그인한 회원만 예약할 수 있습니다.'),
