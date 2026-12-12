@@ -35,7 +35,7 @@
 	<div class="profile">
 		<div>
 			<div class="who"><c:out value="${member.name}"/> 님<span>${member.userId}</span></div>
-			<div class="meta"><c:out value="${member.phone}"/> · <c:out value="${member.email}"/> · 가입일 <fmt:formatDate value="${member.registerTime}" pattern="yyyy-MM-dd"/></div>
+			<div class="meta"><c:out value="${member.phone}"/> · <c:out value="${member.email}"/> · <span>가입일 <fmt:formatDate value="${member.registerTime}" pattern="yyyy-MM-dd"/></span></div>
 		</div>
 		<a class="btn btn-small btn-line" href="../member/memberUpdateForm.jsp">정보 수정</a>
 	</div>

@@ -259,13 +259,13 @@
 		var choosingOut = f.checkIn.value != "" && f.checkOut.value == "" && day > f.checkIn.value;
 		if (choosingOut) {
 			if (!hasFreeRoom(f.checkIn.value, day)) {   // 중간에 마감된 날 끼면 안 됨
-				alert("선택한 기간 동안 계속 비어 있는 방이 없습니다. 다른 날짜를 골라 주세요.");
+				alert(isEn ? "No room stays free for the whole period. Please choose other dates." : "선택한 기간 동안 계속 비어 있는 방이 없습니다. 다른 날짜를 골라 주세요.");
 				return;
 			}
 			f.checkOut.value = day;
 		} else {
 			if (isBooked(day)) {
-				alert("이 객실 유형은 그 날 모두 예약되었습니다.");
+				alert(isEn ? "This room type is fully booked on that date." : "이 객실 유형은 그 날 모두 예약되었습니다.");
 				return;
 			}
 			f.checkIn.value = day;
@@ -301,15 +301,27 @@
 		var nights = (new Date(f.checkOut.value) - new Date(f.checkIn.value)) / (1000 * 60 * 60 * 24);   // 박 수
 		var box = document.getElementById("estimate");
 		if (nights <= 0) {
-			box.innerHTML = "체크아웃은 체크인 다음 날 이후여야 합니다.";
+			box.innerHTML = isEn ? "Check-out must be after check-in." : "체크아웃은 체크인 다음 날 이후여야 합니다.";
 			return;
 		}
 		if (!hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
-			box.innerHTML = "<b>SOLD OUT</b><br>선택한 기간에 남은 방이 없습니다. 달력에서 다른 날짜를 골라 주세요.";
+			box.innerHTML = "<b>SOLD OUT</b><br>" + (isEn ? "No rooms are left for the selected dates. Please choose other dates on the calendar."
+					: "선택한 기간에 남은 방이 없습니다. 달력에서 다른 날짜를 골라 주세요.");
 			return;
 		}
 		var adults = Number(f.guests.value) - Number(f.children.value);
 		var price = nightPrice(adults);
+		// 영어 화면은 나중에 바뀌는 글자라 번역이 안 거치므로 여기서 직접 영어로
+		if (isEn) {
+			var text = nights + " night(s) × KRW " + price.toLocaleString() + "~";
+			if (price > minPrice) {
+				text += "<br><span class='muted'>(base KRW " + minPrice.toLocaleString() + " + " + (adults - baseGuests)
+						+ " extra × KRW " + extraPrice.toLocaleString() + ")</span>";
+			}
+			box.innerHTML = text + "<br>Estimated total <b>from KRW " + (nights * price).toLocaleString() + "</b>"
+					+ "<br><span class='muted'>Varies with view and breakfast</span>";
+			return;
+		}
 		var text = nights + "박 × " + price.toLocaleString() + "원~";
 		if (price > minPrice) {
 			text += "<br><span class='muted'>(기본 " + minPrice.toLocaleString() + "원 + 추가 " + (adults - baseGuests)
@@ -321,19 +333,19 @@
 
 	function checkForm(f) {
 		if (f.checkIn.value == "" || f.checkOut.value == "") {
-			alert("체크인과 체크아웃 날짜를 선택하세요.");
+			alert(isEn ? "Select check-in and check-out dates." : "체크인과 체크아웃 날짜를 선택하세요.");
 			return false;
 		}
 		if (f.checkIn.value >= f.checkOut.value) {
-			alert("체크아웃은 체크인 다음 날 이후여야 합니다.");
+			alert(isEn ? "Check-out must be after check-in." : "체크아웃은 체크인 다음 날 이후여야 합니다.");
 			return false;
 		}
 		if (!hasFreeRoom(f.checkIn.value, f.checkOut.value)) {
-			alert("선택한 기간에 남은 방이 없습니다.");
+			alert(isEn ? "No rooms are left for the selected period." : "선택한 기간에 남은 방이 없습니다.");
 			return false;
 		}
 		if (f.guests.value < 1 || f.guests.value > capacity) {
-			alert("인원은 1명 ~ " + capacity + "명까지 가능합니다.");
+			alert(isEn ? "Guests must be between 1 and " + capacity + "." : "인원은 1명 ~ " + capacity + "명까지 가능합니다.");
 			return false;
 		}
 		return true;

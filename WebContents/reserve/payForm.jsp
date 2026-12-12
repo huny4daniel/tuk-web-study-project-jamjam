@@ -193,7 +193,7 @@
 											<input type="radio" name="cardId" value="${pc.cardId}" ${st.first ? 'checked' : ''}>
 											<span class="pc-company"><c:out value="${pc.cardCompany}"/></span>
 											<span class="pc-no">**** <c:out value="${pc.last4}"/></span>
-											<span class="pc-name"><c:if test="${pc.cardName != pc.cardCompany}"><c:out value="${pc.cardName}"/></c:if><c:if test="${pc.defaultCard}"> 기본</c:if></span>
+											<span class="pc-name"><c:if test="${pc.cardName != pc.cardCompany}"><c:out value="${pc.cardName}"/></c:if><c:if test="${pc.defaultCard}"> <span>기본</span></c:if></span>
 										</label>
 									</c:forEach>
 									<c:if test="${!cardFull}">   <%-- 5장 꽉 찼으면 등록 칸 숨김 --%>
@@ -255,7 +255,7 @@
 					<select id="couponSelect" class="coupon-select" onchange="applyCoupon(this.value)">   <%-- 쿠폰 바꾸면 서버에서 다시 계산 --%>
 						<option value="">쿠폰 사용 안 함</option>
 						<c:forEach var="mc" items="${usableCoupons}">
-							<option value="${mc.mcId}" ${mc.mcId == coupon.mcId ? 'selected' : ''}><c:out value="${mc.couponName}"/> (${mc.discountRate}%, ~${mc.endDate})</option>
+							<option value="${mc.mcId}" ${mc.mcId == coupon.mcId ? 'selected' : ''}><c:out value="${sessionScope.LANG == 'en' ? mc.couponCode : mc.couponName}"/> (${mc.discountRate}%, ~${mc.endDate})</option>   <%-- 영어 화면은 쿠폰 번호로 --%>
 						</c:forEach>
 					</select>
 					<p class="muted" style="margin-top:6px;"><a href="<%= ctx %>/mypage/coupon.jsp">쿠폰함에서 쿠폰 받기 →</a></p>

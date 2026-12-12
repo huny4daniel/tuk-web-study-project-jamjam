@@ -465,9 +465,22 @@ conn.setAutoCommit(false);  →  실행  →  바뀐 행 &gt; 20 이면 rollback
 <h3>AI 상담 · 영어 화면 · 지도</h3>
 <ul>
 <li><b>챗봇</b> : 수업 OllamaClient 그대로. 프롬프트 = 호텔 안내 + <b>DB 의 객실 목록</b> + FAQ + 최근 대화 6줄 + 질문. 객실 정보가 바뀌면 답도 바뀐다.</li>
-<li><b>영어 화면</b> : 화면의 한글을 모아 서버로 보낸다. 번역 캐시(DB)에 있으면 그대로, 없는 것만 Ollama 로 번역해 저장. JSP 를 언어별로 두 벌 만들지 않으려고.</li>
+<li><b>영어 화면</b> : JSP 를 언어별로 두 벌 만들지 않고, 한국어 화면을 그대로 그린 뒤 브라우저에서 한글만 영어로 바꿔 끼운다. 흐름은 아래.</li>
 <li><b>지도</b> : 수업 카카오맵 방식. 길찾기는 현재 위치(geolocation)를 출발지로 카카오맵 길찾기 주소를 새 창으로 연다.</li>
 </ul>
+<h3>영어 번역 흐름</h3>
+<div class="steps"><span class="lb">켜기</span><span class="s">헤더 [EN]</span><span class="ar">→</span><span class="s">lang/setLang.jsp : 세션 LANG = en</span><span class="ar">→</span><span class="s">보던 페이지로 돌아감</span><span class="ar">→</span><span class="s end">footer.jsp 가 inc/translate.jsp 를 include</span></div>
+<div class="steps"><span class="lb">바꾸기</span><span class="s">① 화면의 한글 조각 모으기 (글자 · placeholder · 버튼)</span><span class="ar">→</span><span class="s">② 이 탭에서 번역해 둔 것 (sessionStorage)</span><span class="ar">→</span><span class="s">③ 숫자 섞인 문구는 규칙으로 바로</span><span class="ar">→</span><span class="s">④ 남은 것만 lang/translate.jsp 로</span><span class="ar">→</span><span class="s">⑤ DB translation 캐시</span><span class="ar">→</span><span class="s end">⑥ 없으면 Ollama 번역 후 캐시에 저장</span></div>
+<table>
+<tr><th style="width:24%">단계</th><th>하는 일</th></tr>
+<tr><td>① 모으기</td><td>TreeWalker 로 body 의 글자 조각 중 한글이 있는 것만 모은다. script · style · textarea 는 뺀다. 팝업처럼 나중에 생긴 부분은 roomPopup.js 가 <code>jamjamTranslate(팝업)</code> 으로 다시 부른다.</td></tr>
+<tr><td>③ 규칙 (RULES)</td><td>"남은 객실 3실", "429,000원", "주니어 스위트 801호"처럼 <b>숫자 · 날짜가 바뀌는 문구</b>는 캐시에 다 넣을 수 없어서 정규식으로 바로 바꾼다. 객실 유형 · 전망 · 카드사 이름은 작은 사전(WORDS, CARDS)으로 바꾼다. 바꾼 결과에 한글이 남으면 서버로 넘긴다.</td></tr>
+<tr><td>④⑤ 서버 · 캐시</td><td>40개씩 fetch 로 보낸다. translation 테이블(ko → en)에 있으면 바로 돌려준다. <b>db/hotel.sql 에 메뉴 · 버튼 · 시연 데이터 문구를 미리 넣어 두어서</b> Ollama 가 꺼져 있어도 이용자 화면은 영어로 나온다.</td></tr>
+<tr><td>⑥ Ollama</td><td>캐시에 없는 새 문장(새 리뷰, 새 문의 등)만 Translator 가 번역하고 캐시에 저장한다. 다음부터는 DB 에서 꺼낸다. 실패하면 한글 그대로 둔다.</td></tr>
+<tr><td>JS 가 그리는 글자</td><td>달력 · 인원 패널 · 예상 금액처럼 화면이 뜬 뒤 바뀌는 글자는 번역이 다시 지나가지 않으므로, 그 JS 안에서 <code>isEn</code> 으로 영어 문장을 직접 고른다.</td></tr>
+</table>
+<div class="why"><span class="lb">왜 이렇게</span>
+<p>화면마다 영어 JSP 를 따로 만들면 페이지가 두 배가 되고 고칠 때마다 두 곳을 고쳐야 한다. 한국어 화면 하나만 관리하고, 자주 나오는 문구는 캐시 · 규칙으로 즉시, 새 문장만 AI 로 번역한다. 관리자 화면과 알림창(alert)은 번역 대상에서 뺐다.</p></div>
 
 <div class="check"><b>익히기 체크</b><ol>
 <li>토스 결제를 reserve.jsp → checkout.jsp → PaymentServlet 순서로 설명하고, 승인 후에 저장하는 이유를 말할 수 있다.</li>

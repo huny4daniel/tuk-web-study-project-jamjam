@@ -52,6 +52,30 @@ function translateArea(root, withTitle) {
 	// 카드 이름은 AI 말고 직접 바꿈
 	var CARDS = { "신한카드": "Shinhan Card", "국민카드": "KB Card", "삼성카드": "Samsung Card", "현대카드": "Hyundai Card",
 			"롯데카드": "Lotte Card", "하나카드": "Hana Card", "우리카드": "Woori Card", "BC카드": "BC Card" };
+	// 객실 유형 · 전망 이름도 직접 바꿈 (금액 · 인원이 섞인 문구에 들어감)
+	var WORDS = { "스탠다드 트윈": "Standard Twin", "슈페리어 트리플": "Superior Triple", "디럭스 테라스": "Deluxe Terrace",
+			"이그제큐티브 킹": "Executive King", "한실 온돌": "Korean Ondol Room", "복층 로프트": "Duplex Loft",
+			"주니어 스위트": "Junior Suite", "스파 스위트": "Spa Suite", "로열 스위트": "Royal Suite",
+			"스탠다드": "Standard", "디럭스": "Deluxe", "패밀리": "Family",
+			"시티뷰": "City View", "파크뷰": "Park View", "오션뷰": "Ocean View" };
+	for (var name in CARDS) WORDS[name] = CARDS[name];
+	// 아는 단어만 바꾸고 나머지는 그대로 (긴 이름부터 바꿔야 "디럭스 테라스"가 안 깨짐)
+	function w(text) {
+		text = text.replace(/침대 (\d+)개/g, "$1 bed(s)").replace("온돌 (요)", "Ondol floor bedding")
+				.replace(/([\d,]+)원/g, "KRW $1").replace("일시불", "Pay in full").replace(/(\d+)개월/g, "$1 months");
+		for (var name in WORDS) {
+			if (name.indexOf(" ") > 0) text = text.split(name).join(WORDS[name]);
+		}
+		for (var name in WORDS) text = text.split(name).join(WORDS[name]);
+		return text;
+	}
+	// 결제 화면 전망 옵션 설명 : (기본 요금 · 남은 객실 3실)
+	function optEn(all, price, left) {
+		price = price == "기본 요금" ? "Base rate" : price.replace(/^1박 \+([\d,]+)원$/, "+KRW $1 / night");
+		left = left.replace(/^남은 객실 (\d+)실$/, "$1 room(s) left").replace("남은 객실 없음", "Sold out")
+				.replace("이 객실 유형에 없음", "Not available for this room type");
+		return "(" + price + " · " + left + ")";
+	}
 	function cardEn(all, dot, company, last4, rest) {
 		rest = (rest || "").replace("일시불", "Pay in full").replace(/(\d+)개월/, "$1 months");
 		for (var name in CARDS) rest = rest.replace(name, CARDS[name]);
@@ -94,20 +118,48 @@ function translateArea(root, withTitle) {
 		[/^(\S+ ~ \S+) 숙박$/, "Stay $1"],
 		[/^· 쿠폰 (\S+) 적용$/, "· Coupon $1 applied"],
 		[/^쿠폰 (\S+)$/, "Coupon $1"],
-		[/^(\S+) (\d+)호$/, "$1 Room $2"],
+		[/^(.+) (\d+)호$/, function (all, type, no) { return w(type) + " Room " + no; }],
 		[/^(.+) 예약 마감$/, "Booked $1"],
 		[/^쿠폰 \(내 쿠폰함 (\d+)장\)$/, "Coupons (you have $1)"],
 		[/^기준 (\d+)인 \(최대 (\d+)인\) · 침대 (\d+)개 ·$/, "Standard $1 · Max $2 guests · $3 bed(s) ·"],
 		[/^기준 (\d+)인 \(최대 (\d+)인\) · 온돌 \(요\) ·$/, "Standard $1 · Max $2 guests · Ondol floor bedding ·"],
 		[/^침대 (\d+)개$/, "$1 bed(s)"],
-		[/^(.+) · 침대 (\d+)개$/, "$1 · $2 bed(s)"]
+		[/^(.+) · 침대 (\d+)개$/, function (all) { return w(all); }],
+		[/^(\d+)실 운영 · 리뷰 (\d+)개$/, "$1 rooms · $2 reviews"],
+		[/^ROOM TYPE · (\d+)실 운영$/, "ROOM TYPE · $1 rooms"],
+		[/^선택 \(1인 \+([\d,]+)원\)$/, "Optional (+KRW $1 per person)"],
+		[/^전망별 1박 : (.+)$/, function (all, list) { return "Per night by view : " + w(list); }],
+		[/^조식 포함 선택 시 1인 1박 \+([\d,]+)원$/, "Breakfast : +KRW $1 per person per night"],
+		[/^인원 \(이 객실 최대 (\d+)명\)$/, "Guests (up to $1 in this room)"],
+		[/^\((\d+)박\) · (\d+)명 \(어린이 (\d+)명\) · 예약 가능한 객실 유형$/, "($1 night(s)) · $2 guests ($3 children) · Available room types"],
+		[/^\((\d+)박\) · (\d+)명 · 예약 가능한 객실 유형$/, "($1 night(s)) · $2 guests · Available room types"],
+		[/^남은 객실 (\d+)실$/, "$1 room(s) left"],
+		[/^(\d+)평 \((\d+)㎡\) · (\d+)실$/, "$1 pyeong ($2㎡) · $3 rooms"],
+		[/^기준 (\d+)인 \/ 최대 (\d+)인 · (.+)$/, function (all, base, max, rest) { return "Standard " + base + " / Max " + max + " guests · " + w(rest); }],
+		[/^어린이 (\d+)명$/, "$1 child(ren)"],
+		[/^조식 (\d+)명$/, "Breakfast for $1"],
+		[/^포함 (\d+)명 · ([\d,]+)원$/, "Included for $1 · KRW $2"],
+		[/^(\(?)성인 (\d+)명 · 어린이 (\d+)명(\)?)$/, "$1$2 adult(s) · $3 child(ren)$4"],
+		[/^조식 \(성인 (\d+)명 · 어린이 (\d+)명 × (\d+)박\)$/, "Breakfast ($1 adult(s) · $2 child(ren) × $3 night(s))"],
+		[/^조식 \((\d+)명 × (\d+)박\)$/, "Breakfast ($1 × $2 night(s))"],
+		[/^(.+) · 기준 (\d+)명 \/ 최대 (\d+)명$/, function (all, bed, base, max) { return w(bed) + " · Standard " + base + " / Max " + max + " guests"; }],
+		[/^기준 (\d+)명 \/ 최대 (\d+)명$/, "Standard $1 / Max $2 guests"],
+		[/^\((기본 요금|1박 \+[\d,]+원) · (.+)\)$/, optEn],
+		[/^\(1인 1박 \+([\d,]+)원 · 투숙 인원 (\d+)명 모두\)$/, "(+KRW $1 per person per night · for all $2 guests)"],
+		[/^\(1인 1박 \+([\d,]+)원 · 어린이 \+([\d,]+)원 · 투숙 인원 (\d+)명 모두\)$/, "(+KRW $1 per adult · KRW $2 per child per night · for all $3 guests)"],
+		[/^전망 \((.+)\)$/, function (all, view) { return "View (" + w(view) + ")"; }],
+		[/^· (\S+카드) \/ (.+)$/, function (all) { return w(all); }],
+		[/^가입일 (.+)$/, "Joined $1"],
+		[/^((시티뷰|파크뷰|오션뷰)( · )?)+$/, function (all) { return w(all); }],
+		[/^(.+) (시티뷰|파크뷰|오션뷰)$/, function (all) { return w(all); }]
 	];
 	for (var i = 0; i < items.length; i++) {
 		var key = items[i].key;
 		if (memory[key]) continue;
 		for (var r = 0; r < RULES.length; r++) {
 			if (RULES[r][0].test(key)) {
-				memory[key] = key.replace(RULES[r][0], RULES[r][1]);
+				var en = key.replace(RULES[r][0], RULES[r][1]);
+				if (!HANGUL.test(en)) memory[key] = en;   // 한글이 남으면 서버 번역으로 넘김
 				break;
 			}
 		}
