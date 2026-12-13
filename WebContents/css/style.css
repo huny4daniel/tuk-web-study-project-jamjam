@@ -167,7 +167,7 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 .hero .txt { padding: 0 var(--edge) 56px var(--edge); max-width: calc(760px + var(--edge)); }
 .hero h1 { font-size: clamp(36px, 5vw, 58px); font-weight: 700; line-height: 1.3; margin: 4px 0 14px 0; }
 .hero p { font-size: 16px; color: #c9cdd0; margin: 0; }
-.search-bar { --bar-pad: max(var(--edge), calc((100% - 1040px) / 2)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 150px; padding: 0 var(--bar-pad) 0 var(--edge); background-color: var(--panel); border-bottom: 1px solid var(--line); }
+.search-bar { --bar-pad: var(--edge); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 164px; padding: 0 var(--edge);   /* 양 끝을 위 메뉴 · 히어로 글자 기준선에 맞춤 */ background-color: var(--panel); border-bottom: 1px solid var(--line); }
 .search-bar .field { padding: 20px 24px; border-right: 1px solid var(--line); }
 .search-bar .field:first-child { border-left: 1px solid var(--line); }
 .search-bar label { display: block; font-size: 11px; letter-spacing: 0.16em; color: var(--soft); margin-bottom: 6px; }
