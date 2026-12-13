@@ -74,7 +74,7 @@ hotel/
     │   └─ translate.jsp                      영어 화면 번역 스크립트
     ├─ index.jsp                 메인
     ├─ member/                   회원가입, 아이디 중복확인, 로그인/로그아웃, 정보 수정, 회원 탈퇴
-    ├─ room/                     객실 유형 목록(날짜·인원), 객실 유형 상세(예약 달력·리뷰), 객실 유형 소개(typeList.jsp)
+    ├─ room/                     객실 유형 목록(날짜·인원), 객실 유형 상세(예약 달력·리뷰), 객실 유형 소개(typeList.jsp), 팝업 조각(typeInfo · typeView · typeCalendar)
     ├─ reserve/                  결제 화면(payForm), 예약 처리, 예약 확인서(resDetail), 예약 취소
     ├─ pg/                       토스페이먼츠 결제창(checkout.jsp), 결제 실패 안내(result.jsp)
     ├─ mypage/                   마이페이지 (내 예약, 내 리뷰, 쿠폰함, 투숙객, 결제수단)
@@ -156,7 +156,7 @@ JSP (화면)  ──>  DAO (SQL 실행)  ──>  MySQL
 | 3) 페이징 | admin/room/roomList.jsp, RoomDao.selectCount() / selectPage() | 수업 catalogPaging 방식. `count(*)` 로 전체 수 → 페이지 수 = 전체 / 10 (나머지 있으면 +1) → `limit (페이지-1)×10, 10` 으로 그 페이지만 읽음 |
 | SOLD OUT 표시 | room/roomList.jsp, inc/typeCard.jsp, RoomDao.selectTypes(), RoomType | 그 기간에 예약이 있는 객실을 빼고 유형별 남은 객실 수를 셈 → 남은 방이 0이면 카드에 SOLD OUT. 객실 상세 달력은 그 날 밤 유형의 모든 방이 찼을 때만 마감 |
 | 예약 현황 달력 | room/roomDetail.jsp, ReservationDao.selectBookedByType() | 그 유형 객실들의 앞으로의 예약을 JS 배열로 넘겨 두 달 달력을 그림. 예약된 밤은 줄 긋기, 날짜를 누르면 체크인 → 체크아웃 순서로 예약 폼에 들어감. 예약 폼의 날짜 칸도 메인과 같은 기간 선택 달력(js/rangePicker.js)을 쓰고, 마감된 날은 고를 수 없음. 객실 예약(목록) 화면 검색창도 같은 달력 |
-| 객실 유형 소개 | room/typeList.jsp, Room.getRecommend(), js/roomPopup.js (data-type-calendar) | 상단 메뉴 [객실 유형]. 모든 객실 유형을 한 줄씩(사진, 설명, 추천 대상, 인원·침대·전망, 1박 요금) 보여줌. 추천 대상은 DB 에 저장하지 않고 침대·인원·편의시설로 정함. 오른쪽 아래 [예약하기]는 메인 인기 객실 팝업의 [예약하기]와 같은 흐름(팝업 큰 달력 → 결제 화면), 사진·이름을 누르면 객실 정보 팝업 |
+| 객실 유형 소개 | room/typeList.jsp, Room.getRecommend(), js/roomPopup.js (data-type-calendar) | 상단 메뉴 [객실 유형]. 모든 객실 유형을 한 줄씩(사진, 설명, 추천 대상, 인원·침대·전망, 1박 요금) 보여줌. 추천 대상은 DB 에 저장하지 않고 침대·인원·편의시설로 정함. 오른쪽 아래 [예약하기]는 팝업에서 전망 고르기(room/typeView.jsp, 사진·1박 요금·설명) → 그 전망의 달력(typeCalendar.jsp, 고른 전망의 방만으로 마감일 계산) → 결제 화면. 전망이 하나뿐인 유형은 전망 고르기를 건너뜀(RoomType.getOnlyView). 사진·이름을 누르면 객실 정보 팝업(여기서 전망을 고르면 같은 달력으로) |
 | 인원 선택 패널 | js/guestPicker.js (index.jsp, room/roomList.jsp, room/roomDetail.jsp, room/typeCalendar.jsp) | 인원 칸을 누르면 [−] [+] 로 성인(1명 이상)·어린이 수를 고르는 패널이 열림(합쳐 최대 5명). [완료] 로 저장, [취소]·Esc 는 되돌림. 서버로는 hidden 칸 guests(총 인원)·children(어린이 수)로 보냄 |
 | 뷰(전망) 안내 | index.jsp 의 VIEW GUIDE | 전망(오션·파크·시티)별 설명과 추천 시간대 안내. 전망은 결제 화면 [객실 옵션]에서 고름 |
 | 4) 정렬 | room/roomList.jsp 의 정렬 선택, RoomType.sortForList() | 가격 낮은 순 / 가격 높은 순 / 평점 높은 순 / 인기순(예약 수). 남은 방이 있는 유형이 항상 먼저. 정렬 값은 RoomType.SORTS 에 있는 것만 허용. 예약 수는 `updateResCount()`(수업 updateFreq 와 같음), 평점은 `addRating()` 으로 갱신 |

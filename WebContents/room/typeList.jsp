@@ -42,7 +42,7 @@
 						<span class="sale"><fmt:formatNumber value="${type.minPrice}" pattern="#,###"/>원~</span>
 						<span class="unit">/ 1박</span>
 					</div>
-					<a class="btn btn-gold btn-small" href="${cardHref}" data-type-calendar>예약하기</a>
+					<a class="btn btn-gold btn-small" href="${cardHref}" data-type-calendar data-only-view="${type.onlyView}">예약하기</a>   <%-- 전망 하나뿐이면 전망 고르기 건너뜀 --%>
 				</div>
 			</article>
 		</c:forEach>

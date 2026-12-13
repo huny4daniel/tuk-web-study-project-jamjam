@@ -26,6 +26,23 @@
 		return;
 	}
 	Room room = type.getRoom();
+
+	// 전망을 골랐으면 그 전망의 방만으로 마감일 계산
+	String prefView = request.getParameter("prefView");
+	if (prefView == null || !type.hasView(prefView)) {
+		prefView = "";
+	}
+	if (!prefView.equals("")) {
+		List<Room> viewRooms = new ArrayList<Room>();
+		for (Room r : roomsOfType) {
+			if (prefView.equals(r.getViewType())) {
+				viewRooms.add(r);
+			}
+		}
+		roomsOfType = viewRooms;
+	}
+	int startPrice = prefView.equals("") ? type.getMinPrice() : room.getSalePrice() + room.viewPriceOf(prefView);   // 예상 금액 기준
+
 	// 인원 고를 수 있는 최대치 = 이 유형 방 중 제일 큰 방
 	int maxGuests = 1;
 	for (Room r : roomsOfType) {
@@ -39,6 +56,8 @@
 <c:set var="roomsOfType" value="<%= roomsOfType %>"/>
 <c:set var="bookedList" value="<%= bookedList %>"/>
 <c:set var="maxGuests" value="<%= maxGuests %>"/>
+<c:set var="prefView" value="<%= prefView %>"/>
+<c:set var="startPrice" value="<%= startPrice %>"/>
 <c:set var="defaultGuests" value="<%= defaultGuests %>"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 
@@ -47,7 +66,7 @@
 {
 	"rooms": [<c:forEach var="r" items="${roomsOfType}" varStatus="st">{"id": ${r.roomId}, "cap": ${r.capacity}}<c:if test="${not st.last}">, </c:if></c:forEach>],
 	"booked": [<c:forEach var="b" items="${bookedList}" varStatus="st">{"roomId": ${b.roomId}, "checkIn": "${b.checkIn}", "checkOut": "${b.checkOut}"}<c:if test="${not st.last}">, </c:if></c:forEach>],
-	"minPrice": ${type.minPrice},
+	"minPrice": ${startPrice},
 	"baseGuests": ${room.baseGuests},
 	"extraPrice": ${room.extraPrice},
 	"maxGuests": ${maxGuests},
@@ -59,12 +78,13 @@
 	<input type="hidden" name="roomType" value="<c:out value='${type.roomType}'/>">
 	<input type="hidden" name="checkIn" value="">   <%-- 달력에서 고르면 채워짐 --%>
 	<input type="hidden" name="checkOut" value="">
-	<input type="hidden" name="prefView" value="<c:out value='${param.prefView}'/>">
+	<input type="hidden" name="prefView" value="${prefView}">
 
 	<div class="tc-body">
-		<span class="eyebrow">RESERVATION</span>
-		<h2 class="ti-title" id="tiTitle"><c:out value="${type.roomType}"/> <span class="size">날짜 선택</span></h2>
-		<p class="muted" style="margin:0;">체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이 객실 유형의 방이 모두 찬 날입니다.</p>
+		<span class="eyebrow">RESERVATION<c:if test="${not empty prefView}"> · STEP 2</c:if></span>
+		<h2 class="ti-title" id="tiTitle"><c:out value="${type.roomType}"/><c:if test="${not empty prefView}"> <span class="tc-view">${prefView}</span></c:if> <span class="size">날짜 선택</span></h2>
+		<c:if test="${empty prefView}"><p class="muted" style="margin:0;">체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이 객실 유형의 방이 모두 찬 날입니다.</p></c:if>
+		<c:if test="${not empty prefView}"><p class="muted" style="margin:0;">체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이 전망의 방이 모두 찬 날입니다.</p></c:if>
 
 		<div class="tc-top">
 			<div class="guest-picker" data-guest-picker data-max="5" data-lang="${sessionScope.LANG == 'en' ? 'en' : 'ko'}"><span class="gp-label">인원</span><button type="button" class="gp-toggle gp-boxed">성인 ${defaultGuests}명</button><input type="hidden" name="guests" value="${defaultGuests}"><input type="hidden" name="children" value="0"></div>

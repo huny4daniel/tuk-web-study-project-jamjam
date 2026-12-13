@@ -981,4 +981,9 @@ INSERT INTO translation (ko, en) VALUES
 ('· 2층 레스토랑 07:00~10:00', '· 2nd-floor restaurant 07:00–10:00'),
 ('아기 침대 요청, 높은 층 희망', 'Requesting a baby crib, a high floor if possible'),
 ('다음 화면에서 전망·조식, 쿠폰, 결제 방법을 선택합니다', 'Choose the view, breakfast, coupon and payment method on the next page'),
-('창가 쪽 소파 자리 부탁드려요.', 'A sofa spot by the window, please.');
+('창가 쪽 소파 자리 부탁드려요.', 'A sofa spot by the window, please.'),
+('전망 선택', 'Choose a view'),
+('전망에 따라 요금과 창밖 풍경이 달라집니다. 전망을 고르면 그 전망의 예약 가능한 날짜를 보여 드립니다.', 'The price and the view from your window depend on the view you choose. Pick one to see its available dates.'),
+('전망을 고르면 날짜 선택으로 넘어갑니다', 'Choose a view to continue to dates'),
+('체크인 날짜를 누른 뒤 체크아웃 날짜를 누르세요. 줄이 그어진 날은 이 전망의 방이 모두 찬 날입니다.', 'Click your check-in date, then your check-out date. Crossed-out days are fully booked for this view.'),
+('‹ 전망 다시 고르기', '‹ Choose another view');

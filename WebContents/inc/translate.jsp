@@ -127,6 +127,7 @@ function translateArea(root, withTitle) {
 		[/^(.+) · 침대 (\d+)개$/, function (all) { return w(all); }],
 		[/^(\d+)실 운영 · 리뷰 (\d+)개$/, "$1 rooms · $2 reviews"],
 		[/^ROOM TYPE · (\d+)실 운영$/, "ROOM TYPE · $1 rooms"],
+		[/^(\d+)실 운영$/, "$1 rooms"],
 		[/^선택 \(1인 \+([\d,]+)원\)$/, "Optional (+KRW $1 per person)"],
 		[/^전망별 1박 : (.+)$/, function (all, list) { return "Per night by view : " + w(list); }],
 		[/^조식 포함 선택 시 1인 1박 \+([\d,]+)원$/, "Breakfast : +KRW $1 per person per night"],

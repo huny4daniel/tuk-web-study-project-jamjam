@@ -17,7 +17,7 @@
 		});
 	}
 
-	// 객실 유형 페이지 [예약하기] 는 바로 달력으로
+	// 객실 유형 페이지 [예약하기] : 전망 고르기 → 달력 (전망이 하나뿐이면 바로 달력)
 	var calLinks = document.querySelectorAll("[data-type-calendar]");
 	for (var k = 0; k < calLinks.length; k++) {
 		calLinks[k].addEventListener("click", function (e) {
@@ -25,7 +25,9 @@
 			e.preventDefault();
 			modal.classList.add("on");
 			document.body.classList.add("modal-open");
-			openCalendar(this.href, "");
+			var onlyView = this.dataset.onlyView;
+			if (onlyView) openCalendar(this.href, "&prefView=" + encodeURIComponent(onlyView));
+			else openViewStep(this.href);
 		});
 	}
 
@@ -82,10 +84,28 @@
 		});
 	}
 
-	// 날짜 고르기 팝업
-	function openCalendar(cardHref, pref) {
+	// 전망 고르기 팝업 (방 먼저 흐름의 중간 단계)
+	function openViewStep(cardHref) {
+		load(ctx + "/room/typeView.jsp" + queryOf(cardHref), function () {
+			var cards = body.querySelectorAll(".tv-card");
+			for (var i = 0; i < cards.length; i++) {
+				cards[i].addEventListener("click", function () {
+					openCalendar(cardHref, "&prefView=" + encodeURIComponent(this.dataset.view), true);
+				});
+			}
+			document.getElementById("tvInfo").onclick = function () { openTypeInfo(cardHref, "calendar"); };
+		});
+	}
+
+	// 날짜 고르기 팝업 (fromView : 전망 고르기에서 왔으면 뒤로 가기가 전망 고르기로)
+	function openCalendar(cardHref, pref, fromView) {
 		load(ctx + "/room/typeCalendar.jsp" + queryOf(cardHref) + pref, function () {
-			startCalendar(function () { openTypeInfo(cardHref, "calendar"); });
+			if (fromView) {
+				document.getElementById("tcBack").textContent = isEnPage() ? "‹ Choose another view" : "‹ 전망 다시 고르기";
+				startCalendar(function () { openViewStep(cardHref); });
+			} else {
+				startCalendar(function () { openTypeInfo(cardHref, "calendar"); });
+			}
 		});
 	}
 

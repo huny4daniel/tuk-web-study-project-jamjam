@@ -80,6 +80,11 @@ public class RoomType {
 		}
 		return text;
 	}
+	// 전망이 하나뿐이면 그 전망 (전망 고르는 단계를 건너뜀), 여러 개면 ""
+	public String getOnlyView() {
+		List<String> views = getViews();
+		return views.size() == 1 ? views.get(0) : "";
+	}
 	public boolean hasView(String view) {
 		return viewTotal.containsKey(view);
 	}

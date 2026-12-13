@@ -450,6 +450,18 @@ body.modal-open { overflow: hidden; }
 .ti-view:hover { border-color: var(--soft); }
 .ti-view.on { border-color: var(--glass); background: var(--glass-soft); }
 .ti-view.on img { opacity: 1; }
+/* 전망 고르기 단계 (방 먼저 흐름) */
+.tv-list { display: grid; gap: 10px; margin-top: 18px; }
+.tv-card { display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: center; padding: 10px; text-align: left; cursor: pointer; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: var(--radius); transition: border-color .15s, background .15s; }
+.tv-card img { width: 168px; height: 104px; object-fit: cover; border-radius: var(--radius); }
+.tv-card:hover, .tv-card:focus-visible { border-color: var(--glass); background: var(--glass-soft); outline: none; }
+.tv-text { display: grid; gap: 4px; }
+.tv-name { font-size: 16px; font-weight: 600; }
+.tv-price { font-size: 14px; color: var(--glass); font-variant-numeric: tabular-nums; }
+.tv-desc { font-size: 13px; color: var(--soft); line-height: 1.5; }
+.tv-count { font-size: 12px; color: var(--soft); opacity: .8; }
+.tc-view { font-size: 0.6em; font-weight: 500; color: var(--glass); margin-left: 4px; }
+@media (max-width: 600px) { .tv-card { grid-template-columns: 1fr; } .tv-card img { width: 100%; height: 140px; } }
 .ti-body { padding: 28px 32px 8px 32px; }
 .ti-title { font-size: 30px; margin-bottom: 4px; }
 .ti-title .size { font-size: 13px; font-weight: 400; color: var(--soft); letter-spacing: 0; margin-left: 4px; }
