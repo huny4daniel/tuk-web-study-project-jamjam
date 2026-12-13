@@ -205,16 +205,16 @@ public class ReservationDao {
 		return list;
 	}
 
-	// 관리자 예약 목록 (상태로 거르기)
+	// 관리자 예약 목록 (상태로 거르기, 최근 예약이 위로)
 	public List<Reservation> selectAll(Connection conn, String status) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Reservation> list = new ArrayList<Reservation>();
 		try {
 			if (status == null || status.equals("")) {
-				pstmt = conn.prepareStatement("select * from reservation order by checkIn desc");
+				pstmt = conn.prepareStatement("select * from reservation order by resDate desc, resId desc");
 			} else {
-				pstmt = conn.prepareStatement("select * from reservation where status = ? order by checkIn desc");
+				pstmt = conn.prepareStatement("select * from reservation where status = ? order by resDate desc, resId desc");
 				pstmt.setString(1, status);
 			}
 			rs = pstmt.executeQuery();

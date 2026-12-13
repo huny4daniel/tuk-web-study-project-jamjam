@@ -317,7 +317,7 @@ INSERT INTO reservation (userId, roomId, roomType, roomNo, checkIn, checkOut, gu
 ('user3', 21, '한실 온돌', '403호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 4, 0, 573400, 4, 160000, NULL, '간편결제', '신한카드 ****1234 / 일시불', NULL, '이영희', '010-2468-1357', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
 ('user8', 22, '한실 온돌', '404호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 2, 0, 293400, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '윤서연', '010-4680-2579', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
 ('user6', 49, '로열 스위트', '1002호', CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 3, 0, 1058000, 0, 0, NULL, '계좌이체', '입금자 정우진 · 잠잠은행 000-0000-0000', NULL, '정우진', '010-1357-9246', '예약완료', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR),
-('user1', 5, '패밀리', '601호', CURDATE() + INTERVAL 12 DAY, CURDATE() + INTERVAL 14 DAY, 4, 2, 498290, 4, 120000, 'THANKS5', '일반결제', '신한카드 / 일시불', '아기 침대 요청, 높은 층 희망', '홍어머니', '010-5555-6666', '예약완료', 0, CURDATE() + INTERVAL 14 HOUR),
+('user1', 5, '패밀리', '601호', CURDATE() + INTERVAL 12 DAY, CURDATE() + INTERVAL 14 DAY, 4, 2, 498290, 4, 120000, 'THANKS5', '일반결제', '신한카드 / 일시불', '아기 침대 요청, 높은 층 희망', '홍어머니', '010-5555-6666', '예약완료', 0, CURDATE() - INTERVAL 1 DAY + INTERVAL 14 HOUR),
 ('user2', 27, '디럭스 테라스', '505호', CURDATE() + INTERVAL 20 DAY, CURDATE() + INTERVAL 22 DAY, 2, 0, 422200, 0, 0, NULL, '일반결제', '현대카드 / 일시불', NULL, '김철수', '010-3333-4444', '예약완료', 0, CURDATE() - INTERVAL 3 DAY + INTERVAL 14 HOUR),
 ('user1', 1, '스탠다드', '201호', CURDATE() + INTERVAL 30 DAY, CURDATE() + INTERVAL 31 DAY, 2, 0, 89000, 0, 0, NULL, '일반결제', '신한카드 / 일시불', NULL, '홍길동', '010-1111-2222', '취소', 0, CURDATE() - INTERVAL 5 DAY + INTERVAL 14 HOUR);
 

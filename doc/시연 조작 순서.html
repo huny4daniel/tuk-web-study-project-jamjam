@@ -23,7 +23,7 @@
 
 <div class="note"><span class="lb">날짜 메모 (발표일 12월 14일 기준)</span>
 <p>날짜 먼저 검색 : <b>12월 21일(월) → 12월 23일(수)</b> (일주일 뒤 2박) · 방 먼저 날짜 : <b>12월 28일(월) → 12월 30일(수)</b> (줄 없는 날 아무 날이나 가능)<br>
-아래 사진은 13일에 찍어서 날짜가 하루씩 앞서 있다 (20 → 22, 27 → 29). 누르는 위치는 같다.</p></div>
+아래 사진도 14일 기준으로 찍어서 날짜가 그대로 같다.</p></div>
 
 <div class="note"><span class="lb">알림창</span>
 <p>"예약하시겠습니까?", "리뷰가 등록되었습니다" 같은 알림창은 모두 <b>[확인]</b>. 사진의 빨간 번호 <span class="num">1</span> 순서대로 누른다.</p></div>
@@ -164,13 +164,13 @@
 <ol class="op">
 <li><b>창 B(관리자)로 전환</b> → 대시보드에서 <b>F5</b> (방금 예약이 반영되게).</li>
 <li>"오늘 체크인 손님과 요청사항"에 맞춰 아래 <b>오늘 체크인 예정</b> 표의 <b>요청사항</b>(결혼기념일 케이크)을 가리킨다.</li>
-<li>"방금 들어온 예약"에 맞춰 왼쪽 <b>[예약 관리]</b> → <span class="num">1</span> 위에서 세 번째쯤 <b>user1 · 로열 스위트 · 12-28 ~ 12-30 · 계좌이체</b> 줄을 가리킨다. (체크인 늦은 순이라 맨 위가 아님)</li>
+<li>"방금 들어온 예약"에 맞춰 왼쪽 <b>[예약 관리]</b> → <span class="num">1</span> <b>맨 위</b> 줄 <b>user1 · 로열 스위트 · 12-28 ~ 12-30 · 계좌이체</b> 를 가리킨다. (최근 예약 순이라 방금 예약이 맨 위)</li>
 <li>"객실 정보와 사진"에 맞춰 <b>[객실 관리]</b> → 아래 <span class="num">2</span> 페이지 <b>2</b> 클릭 → 아무 객실 <b>[수정]</b> → <span class="num">3</span> 사진 칸을 가리키기만 한다 (저장하지 않음).</li>
 <li>"쿠폰도 호텔이 직접 지급"에 맞춰 <b>[할인 쿠폰 관리]</b> → <span class="num">4</span> 쿠폰 지급 칸을 가리킨다. 시간이 있으면 아이디 <b>user2</b> 입력 → [지급] → [확인]. <span class="muted">(아이디를 비우면 전체 회원에게 지급되니 주의)</span></li>
 </ol>
 <div class="shots three">
 <figure><img src="시연 조작 이미지/08a_대시보드.jpg" alt=""><figcaption>대시보드 : 오늘 체크인 3건 · 조식 · 답변 대기 2건</figcaption></figure>
-<figure><img src="시연 조작 이미지/08b_예약관리_방금예약.jpg" alt=""><figcaption><span class="num">1</span> 방금 한 예약</figcaption></figure>
+<figure><img src="시연 조작 이미지/08b_예약관리_방금예약.jpg" alt=""><figcaption><span class="num">1</span> 방금 한 예약 = 맨 위</figcaption></figure>
 <figure><img src="시연 조작 이미지/08c_객실관리_페이지.jpg" alt=""><figcaption><span class="num">2</span> 10실씩 페이지</figcaption></figure>
 <figure><img src="시연 조작 이미지/08d_객실수정_사진.jpg" alt=""><figcaption><span class="num">3</span> 사진 올리는 칸 (가리키기만)</figcaption></figure>
 <figure><img src="시연 조작 이미지/08e_쿠폰지급.jpg" alt=""><figcaption><span class="num">4</span> 쿠폰 지급</figcaption></figure>
@@ -195,6 +195,7 @@
 <tr><td>로그인이 풀렸다</td><td>창 A : user1 / 1234 · 창 B : admin / 1234 다시 로그인. 관리자는 로그인하면 바로 대시보드.</td></tr>
 <tr><td>리뷰 쓰기 버튼이 없다</td><td>이미 리허설에서 썼다는 뜻 → 리뷰 장면은 말로만. (리허설 뒤 reset_hotel_db.bat 를 안 돌린 것)</td></tr>
 <tr><td>페이지가 안 열린다 / 오류</td><td>Tomcat · MySQL 이 켜져 있는지 확인. 발표자는 녹화 영상으로 대체.</td></tr>
+<tr><td>대시보드 오늘 체크인이 0건</td><td>샘플 날짜는 reset_hotel_db.bat 를 실행한 날 기준이다. 자정을 넘기거나 전날 실행했으면 발표 직전에 다시 실행 → Y.</td></tr>
 <tr><td>알림창이 계속 뜬다</td><td>내용을 읽고 [확인]. 대부분 빠진 칸(동의, 투숙객, 입금자명) 안내.</td></tr>
 </table>
 
