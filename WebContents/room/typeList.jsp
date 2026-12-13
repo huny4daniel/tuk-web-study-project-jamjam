@@ -50,5 +50,5 @@
 </div>
 
 <%@ include file="/inc/typeModal.jsp" %>
-<script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
+<script src="<%= ctx %>/js/guestPicker.js?v=3"></script>
 <%@ include file="/inc/footer.jsp" %>

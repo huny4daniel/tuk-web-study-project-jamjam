@@ -124,8 +124,8 @@
 
 <%@ include file="/inc/typeModal.jsp" %>
 
-<script src="<%= ctx %>/js/rangePicker.js?v=4"></script>
-<script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
+<script src="<%= ctx %>/js/rangePicker.js?v=5"></script>
+<script src="<%= ctx %>/js/guestPicker.js?v=3"></script>
 <script>
 	function checkDate(f) {
 		if ((f.checkIn.value == "") != (f.checkOut.value == "")) {   // 둘 중 하나만 고른 경우

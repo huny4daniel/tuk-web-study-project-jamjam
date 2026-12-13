@@ -353,6 +353,6 @@
 	calc();
 	drawCalendar();
 </script>
-<script src="<%= ctx %>/js/rangePicker.js?v=4"></script>
-<script src="<%= ctx %>/js/guestPicker.js?v=2"></script>
+<script src="<%= ctx %>/js/rangePicker.js?v=5"></script>
+<script src="<%= ctx %>/js/guestPicker.js?v=3"></script>
 <%@ include file="/inc/footer.jsp" %>
