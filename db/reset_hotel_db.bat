@@ -22,7 +22,7 @@ echo  Hotel JAMJAM DB reset
 echo  - mysql : %MYSQL%
 echo  - sql   : %SQL%
 echo.
-echo  WARNING: the "hotel" database will be DROPPED and created again.
+echo  WARNING: all tables in the "hotel" database will be DROPPED and created again.
 echo           All reservations/reviews made so far will be lost.
 echo.
 choice /c YN /m "Continue"
