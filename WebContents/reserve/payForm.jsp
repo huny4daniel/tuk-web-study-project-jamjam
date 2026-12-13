@@ -296,7 +296,7 @@
 	}
 
 	// 카드 넘기기
-	var CARD_W = 200, CARD_GAP = 14;
+	var CARD_W = 240, CARD_GAP = 18;   // style.css 의 .pay-card 너비, .cc-track 간격과 같게
 	var cardIndex = 0;
 	var cardSwiped = false;
 

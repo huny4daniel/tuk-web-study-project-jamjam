@@ -285,21 +285,30 @@ textarea { width: 100%; height: 130px; resize: vertical; }
 @media (max-width: 640px) { .view-pick { grid-template-columns: 1fr; } }
 .pay-detail { border-top: 1px solid var(--line); padding-top: 14px; }
 /* 간편결제 카드 넘기기 */
-.card-carousel { max-width: 428px; margin: 0 0 12px 0; }
-.cc-view { position: relative; overflow: hidden; height: 136px; touch-action: pan-y; user-select: none; }
-.cc-track { position: absolute; top: 0; left: calc(50% - 100px); display: flex; gap: 14px; padding: 8px 0; transition: left 0.35s ease; }
-.pay-card { position: relative; flex: 0 0 200px; display: flex; flex-direction: column; justify-content: space-between; height: 120px; padding: 14px 16px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--panel-2), var(--panel)); cursor: pointer; color: var(--text); opacity: 0.4; transform: scale(0.9); transition: opacity 0.35s, transform 0.35s, border-color 0.2s; }
-.pay-card.on { opacity: 1; transform: none; border-color: var(--glass); box-shadow: 0 0 0 1px var(--glass); }
-.pay-card.side:hover { opacity: 0.65; }
+/* 간편결제 카드 : 결제 방법 칸 너비 전체에 넘기기, 양 끝은 흐리게 */
+.card-carousel { margin: 6px 0 12px 0; }
+.cc-view { position: relative; overflow: hidden; height: 178px; touch-action: pan-y; user-select: none;
+	-webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+	mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%); }
+.cc-track { position: absolute; top: 0; left: calc(50% - 120px); display: flex; gap: 18px; padding: 13px 0; transition: left 0.35s ease; }
+.pay-card { position: relative; flex: 0 0 240px; display: flex; flex-direction: column; height: 152px; padding: 18px 20px; border: 1px solid var(--line); background: linear-gradient(140deg, #22384a 0%, var(--panel) 70%); cursor: pointer; color: var(--text); opacity: 0.45; transform: scale(0.92); transition: opacity 0.35s, transform 0.35s, border-color 0.2s, box-shadow 0.35s; }
+.card-carousel .pay-card { border-radius: 10px; }   /* 실제 카드처럼 조금 더 둥글게 */
+.pay-card::before { content: ""; position: absolute; left: 20px; top: 54px; width: 32px; height: 24px; border-radius: 5px; background: linear-gradient(135deg, #d8c79c, #9f8c5f); opacity: 0.85; }   /* IC 칩 */
+.pay-card.on { opacity: 1; transform: none; border-color: var(--glass); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+.pay-card.on::after { content: "✓"; position: absolute; top: 16px; right: 16px; width: 20px; height: 20px; line-height: 20px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 50%; background: var(--glass); color: var(--bg); }   /* 고른 카드 표시 */
+.pay-card.side:hover { opacity: 0.7; }
 .pay-card input { position: absolute; opacity: 0; pointer-events: none; }
 .pay-card:has(input:focus-visible) { outline: 2px solid var(--glass); outline-offset: 2px; }
-.pay-card .pc-company { font-weight: 600; }
-.pay-card .pc-no { font-size: 15px; letter-spacing: 0.1em; }
-.pay-card .pc-name { font-size: 12px; color: var(--soft); min-height: 1em; }
-.pay-card-add { align-items: center; justify-content: center; gap: 2px; background: transparent; border-style: dashed; color: var(--soft); text-decoration: none; }
-.pay-card-add.on { color: var(--text); }
-.pay-card-add .pc-plus { font-size: 28px; line-height: 1; }
-.cc-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
+.pay-card .pc-company { font-size: 15px; font-weight: 600; padding-right: 28px; }
+.pay-card .pc-no { margin-top: auto; font-size: 17px; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; }
+.pay-card .pc-name { margin-top: 4px; font-size: 12px; color: var(--soft); min-height: 1.4em; }
+.pay-card .pc-name span { margin-left: 4px; padding: 1px 6px; font-size: 11px; border: 1px solid var(--line); border-radius: 3px; color: var(--glass); }   /* 기본 카드 */
+.pay-card-add { align-items: center; justify-content: center; gap: 4px; background: transparent; border-style: dashed; color: var(--soft); text-decoration: none; }
+.pay-card-add::before { display: none; }
+.pay-card-add.on { color: var(--text); box-shadow: none; }
+.pay-card-add.on::after { display: none; }
+.pay-card-add .pc-plus { font-size: 30px; line-height: 1; font-weight: 300; }
+.cc-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 2px; }
 .cc-nav .cc-prev, .cc-nav .cc-next { width: 30px; height: 30px; font-size: 18px; line-height: 1; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
 .cc-nav .cc-prev:disabled, .cc-nav .cc-next:disabled { opacity: 0.3; cursor: default; }
 .cc-dots { display: flex; gap: 6px; }
