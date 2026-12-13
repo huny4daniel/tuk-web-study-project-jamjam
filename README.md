@@ -12,6 +12,7 @@
 1. **DB 만들기** : HeidiSQL로 접속(root / 12345)해서 아래 중 하나를 열고 전체 실행(F9)
    - `db/hotel.sql` : 객실 50실·12종(2~10층) + 테이블 11개 + 시연용 샘플 데이터(회원 8명, 예약 49건, 리뷰 29개 등) → **개발·발표용은 이것**
      - 샘플 예약·쿠폰 날짜는 **실행한 날 기준**이라 발표 당일 한 번 다시 실행하면 시연 화면이 그날에 맞춰집니다
+     - `db/reset_hotel_db.bat` 를 더블클릭하면 hotel.sql 을 바로 실행합니다 (mysql.exe 를 PATH · 기본 설치 폴더에서 찾고, 실행 전에 Y/N 확인. 접속 root / 12345)
    - `db/hotel_schema.sql` : 테이블 구조만 (데이터 없음) → 빈 DB가 필요한 다른 서버용
    - 둘 다 `hotel` 데이터베이스를 새로 만듭니다 (이미 있으면 지우고 다시 만듦)
 2. **이클립스로 가져오기** : File → Import → General → Existing Projects into Workspace → `hotel` 폴더 선택
