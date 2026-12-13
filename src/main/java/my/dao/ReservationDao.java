@@ -186,13 +186,13 @@ public class ReservationDao {
 		return list.size() == 0 ? null : list.get(0);
 	}
 
-	// 마이페이지 내 예약
+	// 마이페이지 내 예약 (최근 예약이 위로)
 	public List<Reservation> selectByUser(Connection conn, String userId) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		List<Reservation> list = new ArrayList<Reservation>();
 		try {
-			pstmt = conn.prepareStatement("select * from reservation where userId = ? order by checkIn desc");
+			pstmt = conn.prepareStatement("select * from reservation where userId = ? order by resDate desc, resId desc");
 			pstmt.setString(1, userId);
 			rs = pstmt.executeQuery();
 			while (rs.next()) {

@@ -646,6 +646,7 @@ INSERT INTO translation (ko, en) VALUES
 ('내 정보', 'My Info'),
 ('내 예약 내역', 'My Reservations'),
 ('예약번호', 'No.'),
+('예약 일시', 'Booked'),
 ('숙박 기간', 'Stay'),
 ('결제 금액', 'Total'),
 ('결제 방법', 'Payment'),

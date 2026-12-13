@@ -44,14 +44,15 @@
 		<div class="group-head"><h3>내 예약 내역<span class="count">${resList.size()}건</span></h3></div>
 		<table class="list">
 			<tr>
-				<th>예약번호</th><th>객실</th><th>숙박 기간</th><th>인원</th><th>결제 금액</th><th>결제 방법</th><th>상태</th><th>관리</th>
+				<th>예약번호</th><th>예약 일시</th><th>객실</th><th>숙박 기간</th><th>인원</th><th>결제 금액</th><th>결제 방법</th><th>상태</th><th>관리</th>
 			</tr>
 			<c:if test="${empty resList}">
-				<tr><td colspan="8">예약 내역이 없습니다.</td></tr>
+				<tr><td colspan="9">예약 내역이 없습니다.</td></tr>
 			</c:if>
 			<c:forEach var="res" items="${resList}">
 				<tr>
 					<td><a href="../reserve/resDetail.jsp?resId=${res.resId}" title="예약 확인서 보기"><b>${res.resId}</b> <span class="muted">확인서</span></a></td>
+					<td><fmt:formatDate value="${res.resDate}" pattern="yyyy-MM-dd"/><br><span class="muted"><fmt:formatDate value="${res.resDate}" pattern="HH:mm"/></span></td>   <%-- 예약한 날짜 · 시각 --%>
 					<td><a href="../room/roomDetail.jsp?roomId=${res.roomId}"><b>${res.roomType}</b> ${res.roomNo}</a></td>
 					<td>${res.checkIn} ~ ${res.checkOut}</td>
 					<td>${res.guests}명<c:if test="${res.children > 0}"><br><span class="muted">어린이 ${res.children}명</span></c:if><c:if test="${res.breakfastCount > 0}"><br><span class="muted">조식 ${res.breakfastCount}명</span></c:if></td>
