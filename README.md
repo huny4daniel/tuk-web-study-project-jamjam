@@ -53,8 +53,10 @@ hotel/
 ├─ db/room_option.sql            쓰고 있는 DB 를 객실 유형 예약 방식으로 변경 (조식·반려동물 컬럼 삭제, 유형별 요금 통일, FAQ 갱신)
 ├─ db/pay_card.sql               쓰고 있는 DB 에 결제수단 기능만 추가
 ├─ db/children.sql               쓰고 있는 DB 에 어린이 인원 컬럼(reservation.children)만 추가
-├─ doc/프로젝트 학습 자료.pdf     PART 1 구조·흐름·객체 관계 + 기능별 동작 원리(필수) + PART 2 수업 밖 개념 (원본 .html)
-├─ doc/발표 준비 자료.pdf        어필 포인트, 오해 방지 설명, 예상 질문, 시연 순서, 예시 대본 (원본 .html)
+├─ doc/프로젝트 학습 자료.pdf     PART 1 구조·흐름·객체 관계 + 기능별 동작 원리(필수) + PART 2 수업 밖 개념
+├─ doc/발표 준비 자료.pdf        어필 포인트, 오해 방지 설명, 예상 질문, 시연 순서, 예시 대본
+├─ doc/시연 조작 순서.pdf        시연할 때 누르는 순서 (화면 캡처 포함)
+├─ doc/웹프로그래밍응용 텀프로젝트 계획서.pdf   제출한 계획서 (구현 범위 기준)
 ├─ src/main/java/
 │   ├─ pool.jocl                 DB 접속 정보 (수업과 동일, DB 이름만 hotel)
 │   └─ my/
