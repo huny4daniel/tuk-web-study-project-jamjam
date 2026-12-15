@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%-- 챗봇 화면 말고는 오른쪽 아래 AI 상담 버튼 --%>
-<c:if test="${!pageContext.request.requestURI.endsWith('/chat/chatbot.jsp')}">
+<c:if test="${pageContext.request.servletPath != '/chat/chatbot.jsp'}">
 	<a class="chat-fab" href="${pageContext.request.contextPath}/chat/chatbot.jsp" title="AI 상담">
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-linecap="round" stroke-width="2.2"/></svg>
 		<span>AI 상담</span>

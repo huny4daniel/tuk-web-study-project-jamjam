@@ -46,21 +46,22 @@
 	}
 
 	// JSP 조각을 불러와서 팝업 안에 넣기
-	async function load(url, done) {
+	// 이클립스 JS 검사기가 async/await 를 몰라서 then 으로 씀
+	function load(url, done) {
 		body.innerHTML = '<div class="loading">' + (isEnPage() ? "Loading…" : "불러오는 중…") + '</div>';
 		dialog.scrollTop = 0;
-		try {
-			const response = await fetch(url);
+		fetch(url).then(function (response) {
 			if (!response.ok) throw new Error("load failed");
-			const html = await response.text();
+			return response.text();
+		}).then(function (html) {
 			body.innerHTML = html;
 			dialog.scrollTop = 0;
 			if (done) done();
 			translatePopup();
-		} catch (error) {
+		})["catch"](function () {   // 실패하면 안내 문구
 			body.innerHTML = '<div class="loading">' + (isEnPage() ? "Could not load the information. Please try again later."
 					: "정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.") + '</div>';
-		}
+		});
 	}
 
 	// 객실 정보 팝업

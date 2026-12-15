@@ -6,4 +6,4 @@
 		<div id="typeModalBody"></div>
 	</div>
 </div>
-<script src="${pageContext.request.contextPath}/js/roomPopup.js?v=7"></script>
+<script src="${pageContext.request.contextPath}/js/roomPopup.js?v=8"></script>

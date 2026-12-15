@@ -196,20 +196,24 @@ function translateArea(root, withTitle) {
 		sendBatch(batch, body);
 	}
 
-	async function sendBatch(batch, body) {
-		try {
-			const response = await fetch(url, { method: "POST", body: body });
-			const enList = await response.json();
+	// 이클립스 JS 검사기가 async/await 를 몰라서 then 으로 씀
+	function sendBatch(batch, body) {
+		function done() {
+			busy--;
+			if (busy == 0) document.documentElement.classList.remove("translating");
+		}
+		fetch(url, { method: "POST", body: body }).then(function (response) {
+			return response.json();
+		}).then(function (enList) {
 			for (var k = 0; k < batch.length; k++) {
 				if (enList[k] && enList[k] != batch[k]) memory[batch[k]] = enList[k];
 			}
 			try { sessionStorage.setItem("JAMJAM_EN", JSON.stringify(memory)); } catch (e) {}
 			apply();
-		} catch (error) {   // 실패하면 한글 그대로 둠
-		} finally {
-			busy--;
-			if (busy == 0) document.documentElement.classList.remove("translating");
-		}
+			done();
+		})["catch"](function () {   // 실패하면 한글 그대로 둠
+			done();
+		});
 	}
 }
 })();
